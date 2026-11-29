@@ -36,6 +36,13 @@
       if (el !== panel) el.classList.remove("double-menu-active");
     });
 
+    // defaultmenu.min.js sets inline display:block on the current page's
+    // parent panel; it would stay stacked over the hovered panel, so let
+    // the double-menu-active class control visibility instead.
+    document.querySelectorAll(".app-sidebar .main-menu > li > .slide-menu.child1").forEach(function (el) {
+      if (el !== panel) el.style.removeProperty("display");
+    });
+
     panel.classList.add("double-menu-active");
     html.setAttribute("data-toggled", "double-menu-open");
   }
