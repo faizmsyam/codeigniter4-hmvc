@@ -199,12 +199,15 @@
             </div>
           </div>
           <div class="dropdown-divider"></div>
+          <?php $headerPermissions = array_map('strval', $backendPermissions ?? []); ?>
           <ul class="list-unstyled mb-0">
+            <?php if (in_array('*', $headerPermissions, true) || in_array('profile.read', $headerPermissions, true)): ?>
             <li>
               <a class="dropdown-item d-flex align-items-center" href="<?php echo site_url(ROUTE_ADMIN . '/profile') ?>">
                 <i class="ti ti-user-circle me-2 fs-18"></i>Profil Saya
               </a>
             </li>
+            <?php endif; ?>
             <li>
               <a class="dropdown-item d-flex align-items-center" href="javascript:void(0);" data-fms-logout="<?php echo esc(site_url('api/v1/auth/logout'), 'attr') ?>" data-fms-login="<?php echo esc(site_url('fms-auth/in'), 'attr') ?>">
                 <i class="ti ti-logout me-2 fs-18"></i>Keluar

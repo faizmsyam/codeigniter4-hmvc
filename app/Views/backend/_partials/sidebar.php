@@ -199,6 +199,8 @@
           </a>
         </li>
         <!-- End::slide -->
+        <?php $sidebarPermissions = array_map('strval', $backendPermissions ?? []); ?>
+        <?php if (in_array('*', $sidebarPermissions, true) || in_array('profile.read', $sidebarPermissions, true)): ?>
         <!-- Start::slide -->
         <li class="slide">
           <a href="<?php echo site_url(ROUTE_ADMIN . '/profile') ?>" class="side-menu__item p-1 rounded-circle mb-0">
@@ -217,6 +219,7 @@
           </a>
         </li>
         <!-- End::slide -->
+        <?php endif; ?>
       </ul>
       <div class="slide-right" id="slide-right"><svg xmlns="http://www.w3.org/2000/svg" fill="#7b8191"
           width="24" height="24" viewBox="0 0 24 24">
