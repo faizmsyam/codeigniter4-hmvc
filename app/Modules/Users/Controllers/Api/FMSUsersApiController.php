@@ -561,12 +561,23 @@ class FMSUsersApiController extends FMSApiController
 
         $requestPayload = $this->requestPayload();
         $status         = (string) ($requestPayload['status'] ?? '');
+        $blockReason    = isset($requestPayload['blocked_reason'])
+            ? (string) $requestPayload['blocked_reason']
+            : null;
+
+        if ($status === FMSUserService::STATUS_BANNED) {
+            $blockReasonErrors = FMSUserValidation::validateBlockReason((string) $blockReason);
+            if ($blockReasonErrors !== []) {
+                return $this->respondValidationError(['blocked_reason' => $blockReasonErrors]);
+            }
+        }
 
         try {
             $changed = $this->userService->changeStatusByUuid(
                 $userUuid,
                 $status,
                 $this->actorIdentifierFromSubject($authenticatedSubject),
+                $blockReason,
             );
         } catch (InvalidArgumentException $invalidArgumentException) {
             if ($invalidArgumentException->getMessage() === 'User was not found.') {
@@ -581,6 +592,137 @@ class FMSUsersApiController extends FMSApiController
         }
 
         return $this->respondSuccess(200, 'Status user berhasil diubah.', ['uuid' => $userUuid, 'status' => $status], 200);
+    }
+
+    /**
+     * Blokir akun pengguna beserta keterangan blokir.
+     */
+    public function block(string $userUuid = ''): ResponseInterface
+    {
+        $authenticatedSubject = FMSRequestContext::authenticatedSubject($this->request);
+        if (! is_array($authenticatedSubject)) {
+            return $this->respondError(401, 'Token akses tidak valid.', null, 401);
+        }
+        if (! $this->userAuthorizationService->allows($authenticatedSubject, 'users.change_status')) {
+            \App\Libraries\FMSAuditLogger::record(
+                event: 'access.denied',
+                module: 'users',
+                actorId: $this->actorIdentifierFromSubject($authenticatedSubject),
+                entityType: 'user',
+                entityId: $userUuid,
+                description: 'Akses ditolak (403) saat memblokir pengguna ' . $userUuid . ' tanpa permission users.change_status.',
+                httpMethod: 'POST',
+                statusCode: 403,
+            );
+
+            return $this->respondError(403, 'Akses ditolak.', null, 403);
+        }
+
+        $requestPayload = $this->requestPayload();
+        $blockReason    = (string) ($requestPayload['blocked_reason'] ?? $requestPayload['reason'] ?? '');
+
+        $blockReasonErrors = FMSUserValidation::validateBlockReason($blockReason);
+        if ($blockReasonErrors !== []) {
+            return $this->respondValidationError(['blocked_reason' => $blockReasonErrors]);
+        }
+
+        $actorIdentifier = $this->actorIdentifierFromSubject($authenticatedSubject);
+
+        try {
+            $blocked = $this->userService->blockByUuid($userUuid, $blockReason, $actorIdentifier);
+        } catch (InvalidArgumentException $invalidArgumentException) {
+            $message = $invalidArgumentException->getMessage();
+            if ($message === 'User was not found.' || $message === 'User UUID is invalid.') {
+                return $this->respondError(404, 'User tidak ditemukan.', null, 404);
+            }
+
+            return $this->respondValidationError(['blocked_reason' => [$message]]);
+        }
+
+        if (! $blocked) {
+            return $this->respondError(404, 'User tidak ditemukan.', null, 404);
+        }
+
+        \App\Libraries\FMSAuditLogger::record(
+            event: 'users.blocked',
+            module: 'users',
+            actorId: $actorIdentifier,
+            entityType: 'user',
+            entityId: $userUuid,
+            description: 'Pengguna diblokir: ' . $userUuid,
+            after: ['status' => FMSUserService::STATUS_BANNED, 'blocked_reason' => trim($blockReason)],
+            httpMethod: 'POST',
+            statusCode: 200,
+        );
+
+        return $this->respondSuccess(200, 'Pengguna berhasil diblokir.', [
+            'uuid'           => $userUuid,
+            'status'         => FMSUserService::STATUS_BANNED,
+            'blocked_reason' => trim($blockReason),
+        ], 200);
+    }
+
+    /**
+     * Pulihkan akun yang sebelumnya diblokir kembali ke status aktif.
+     */
+    public function unblock(string $userUuid = ''): ResponseInterface
+    {
+        $authenticatedSubject = FMSRequestContext::authenticatedSubject($this->request);
+        if (! is_array($authenticatedSubject)) {
+            return $this->respondError(401, 'Token akses tidak valid.', null, 401);
+        }
+        if (! $this->userAuthorizationService->allows($authenticatedSubject, 'users.change_status')) {
+            \App\Libraries\FMSAuditLogger::record(
+                event: 'access.denied',
+                module: 'users',
+                actorId: $this->actorIdentifierFromSubject($authenticatedSubject),
+                entityType: 'user',
+                entityId: $userUuid,
+                description: 'Akses ditolak (403) saat memulihkan blokir pengguna ' . $userUuid . ' tanpa permission users.change_status.',
+                httpMethod: 'POST',
+                statusCode: 403,
+            );
+
+            return $this->respondError(403, 'Akses ditolak.', null, 403);
+        }
+
+        $actorIdentifier = $this->actorIdentifierFromSubject($authenticatedSubject);
+
+        try {
+            $unblocked = $this->userService->unblockByUuid($userUuid, $actorIdentifier);
+        } catch (InvalidArgumentException $invalidArgumentException) {
+            $message = $invalidArgumentException->getMessage();
+            if ($message === 'User was not found.' || $message === 'User UUID is invalid.') {
+                return $this->respondError(404, 'User tidak ditemukan.', null, 404);
+            }
+
+            if ($message === 'User is not blocked.') {
+                return $this->respondError(409, 'Pengguna tidak sedang diblokir.', null, 409);
+            }
+
+            return $this->respondValidationError(['status' => [$message]]);
+        }
+
+        if (! $unblocked) {
+            return $this->respondError(404, 'User tidak ditemukan.', null, 404);
+        }
+
+        \App\Libraries\FMSAuditLogger::record(
+            event: 'users.unblocked',
+            module: 'users',
+            actorId: $actorIdentifier,
+            entityType: 'user',
+            entityId: $userUuid,
+            description: 'Blokir pengguna dipulihkan: ' . $userUuid,
+            after: ['status' => FMSUserService::STATUS_ACTIVE],
+            httpMethod: 'POST',
+            statusCode: 200,
+        );
+
+        return $this->respondSuccess(200, 'Blokir pengguna berhasil dipulihkan.', [
+            'uuid'   => $userUuid,
+            'status' => FMSUserService::STATUS_ACTIVE,
+        ], 200);
     }
 
     public function sessions(string $userUuid = ''): ResponseInterface
@@ -719,6 +861,8 @@ class FMSUsersApiController extends FMSApiController
                 ? ((int) $user['totp_required'] === 1)
                 : null,
             'locked_until'    => (string) ($user['locked_until'] ?? ''),
+            'blocked_at'      => (string) ($user['blocked_at'] ?? ''),
+            'blocked_reason'  => (string) ($user['blocked_reason'] ?? ''),
             'avatar'          => (string) ($user['avatar'] ?? ''),
             'created_at'      => (string) ($user['created_at'] ?? ''),
         ];

@@ -110,6 +110,47 @@ final class FMSUserServicePersistenceTest extends CIUnitTestCase
         $this->assertSame($tokenVersionBeforeRevocation + 2, $repository->users[1]['token_version']);
     }
 
+    public function testBlockRequiresReasonRevokesSessionsAndCanBeRestored(): void
+    {
+        $repository = FMSInMemoryUserRepository::withUser();
+        $userService = new FMSUserService($repository);
+        $userUuid = $repository->users[1]['uuid'];
+
+        try {
+            $userService->blockByUuid($userUuid, '   ', 9);
+            $this->fail('Block without reason should be rejected.');
+        } catch (\InvalidArgumentException $exception) {
+            $this->assertSame('Block reason is required.', $exception->getMessage());
+        }
+
+        try {
+            $userService->unblockByUuid($userUuid, 9);
+            $this->fail('Unblocking an active user should be rejected.');
+        } catch (\InvalidArgumentException $exception) {
+            $this->assertSame('User is not blocked.', $exception->getMessage());
+        }
+
+        $repository->sessions[1] = [
+            ['session_uuid' => '11111111-1111-4111-8111-111111111111', 'revoked_at' => null],
+        ];
+        $tokenVersionBeforeBlock = $repository->users[1]['token_version'];
+
+        $this->assertTrue($userService->blockByUuid($userUuid, '  Pelanggaran kebijakan  ', 9));
+        $this->assertSame('banned', $repository->users[1]['status']);
+        $this->assertSame('Pelanggaran kebijakan', $repository->users[1]['blocked_reason']);
+        $this->assertSame(9, $repository->users[1]['blocked_by']);
+        $this->assertNotNull($repository->users[1]['blocked_at']);
+        $this->assertSame($tokenVersionBeforeBlock + 1, $repository->users[1]['token_version']);
+        $this->assertNotNull($repository->sessions[1][0]['revoked_at']);
+
+        $this->assertTrue($userService->unblockByUuid($userUuid, 9));
+        $this->assertSame('active', $repository->users[1]['status']);
+        $this->assertNull($repository->users[1]['blocked_reason']);
+        $this->assertNull($repository->users[1]['blocked_by']);
+        $this->assertNull($repository->users[1]['blocked_at']);
+        $this->assertSame($tokenVersionBeforeBlock + 2, $repository->users[1]['token_version']);
+    }
+
     public function testListOutputNeverExposesPasswordHash(): void
     {
         $repository = FMSInMemoryUserRepository::withUser();

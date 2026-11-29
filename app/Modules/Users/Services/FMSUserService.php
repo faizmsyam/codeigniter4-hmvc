@@ -13,11 +13,13 @@ final class FMSUserService
     public const STATUS_ACTIVE = 'active';
     public const STATUS_INACTIVE = 'inactive';
     public const STATUS_SUSPENDED = 'suspended';
+    public const STATUS_BANNED = 'banned';
     public const STATUS_LOCKED = 'locked';
     public const SOURCE_ADMIN = 'admin';
     public const SOURCE_PUBLIC = 'public';
     public const SOURCE_IMPORT = 'import';
     public const MAXIMUM_PER_PAGE = 100;
+    public const MAXIMUM_BLOCK_REASON_LENGTH = 500;
 
     /** @var list<string> */
     private array $allowedStatuses = [
@@ -25,6 +27,7 @@ final class FMSUserService
         self::STATUS_ACTIVE,
         self::STATUS_INACTIVE,
         self::STATUS_SUSPENDED,
+        self::STATUS_BANNED,
         self::STATUS_LOCKED,
     ];
 
@@ -158,6 +161,19 @@ final class FMSUserService
             }
 
             $preparedData['status'] = $status;
+
+            /* Kolom audit blokir selalu mengikuti status terakhir. */
+            if ($status === self::STATUS_BANNED) {
+                $preparedData += $this->blockAuditFields(
+                    $existingUser,
+                    $actorIdentifier,
+                    array_key_exists('blocked_reason', $userData)
+                        ? $this->normalizeBlockReason($userData['blocked_reason'])
+                        : null,
+                );
+            } elseif ((string) ($existingUser['status'] ?? '') === self::STATUS_BANNED) {
+                $preparedData += $this->unblockAuditFields();
+            }
         }
 
         if (array_key_exists('must_change_password', $userData)) {
@@ -366,9 +382,14 @@ final class FMSUserService
         return $this->userIdentifierFromUuid($userUuid, true);
     }
 
-    public function changeStatusByUuid(string $userUuid, string $status, int $actorIdentifier): bool
+    public function changeStatusByUuid(string $userUuid, string $status, int $actorIdentifier, ?string $blockReason = null): bool
     {
-        return $this->changeStatus($this->userIdentifierFromUuid($userUuid, true), $status, $actorIdentifier);
+        return $this->changeStatus(
+            $this->userIdentifierFromUuid($userUuid, true),
+            $status,
+            $actorIdentifier,
+            $blockReason,
+        );
     }
 
     /** @return list<array<string, mixed>> */
@@ -526,7 +547,7 @@ final class FMSUserService
         ));
     }
 
-    public function changeStatus(int $userIdentifier, string $status, int $actorIdentifier): bool
+    public function changeStatus(int $userIdentifier, string $status, int $actorIdentifier, ?string $blockReason = null): bool
     {
         if (! in_array($status, $this->allowedStatuses, true)) {
             throw new InvalidArgumentException('Invalid user status.');
@@ -539,12 +560,112 @@ final class FMSUserService
         $repository = $this->requireRepository();
         $existingUser = $this->getUserOrThrow($userIdentifier, true);
 
-        // Any status change invalidates tokens so a disabled account cannot act.
-        return $repository->update($userIdentifier, [
+        $statusData = [
             'status' => $status,
             'token_version' => ((int) ($existingUser['token_version'] ?? 1)) + 1,
             'updated_by' => $actorIdentifier,
-        ]);
+        ];
+
+        if ($status === self::STATUS_BANNED) {
+            $statusData += $this->blockAuditFields(
+                $existingUser,
+                $actorIdentifier,
+                $this->normalizeBlockReason($blockReason),
+            );
+        } elseif ((string) ($existingUser['status'] ?? '') === self::STATUS_BANNED) {
+            /* Keluar dari status blokir membersihkan jejak blokir aktif. */
+            $statusData += $this->unblockAuditFields();
+        }
+
+        // Any status change invalidates tokens so a disabled account cannot act.
+        $changed = $repository->update($userIdentifier, $statusData);
+
+        if ($changed && $status === self::STATUS_BANNED) {
+            // Akun terblokir tidak boleh menyisakan sesi aktif.
+            $repository->revokeSessions($userIdentifier, null);
+        }
+
+        return $changed;
+    }
+
+    /**
+     * Blokir akun: status `banned` plus keterangan wajib.
+     */
+    public function blockByUuid(string $userUuid, string $blockReason, int $actorIdentifier): bool
+    {
+        return $this->block($this->userIdentifierFromUuid($userUuid, true), $blockReason, $actorIdentifier);
+    }
+
+    public function block(int $userIdentifier, string $blockReason, int $actorIdentifier): bool
+    {
+        $normalizedBlockReason = $this->normalizeBlockReason($blockReason);
+        if ($normalizedBlockReason === null) {
+            throw new InvalidArgumentException('Block reason is required.');
+        }
+
+        return $this->changeStatus($userIdentifier, self::STATUS_BANNED, $actorIdentifier, $normalizedBlockReason);
+    }
+
+    /**
+     * Pulihkan akun terblokir kembali ke status aktif.
+     */
+    public function unblockByUuid(string $userUuid, int $actorIdentifier): bool
+    {
+        return $this->unblock($this->userIdentifierFromUuid($userUuid, true), $actorIdentifier);
+    }
+
+    public function unblock(int $userIdentifier, int $actorIdentifier): bool
+    {
+        $existingUser = $this->getUserOrThrow($userIdentifier, true);
+        if ((string) ($existingUser['status'] ?? '') !== self::STATUS_BANNED) {
+            throw new InvalidArgumentException('User is not blocked.');
+        }
+
+        return $this->changeStatus($userIdentifier, self::STATUS_ACTIVE, $actorIdentifier);
+    }
+
+    /**
+     * @param array<string, mixed> $existingUser
+     * @return array<string, mixed>
+     */
+    private function blockAuditFields(array $existingUser, int $actorIdentifier, ?string $blockReason): array
+    {
+        $wasBlocked = (string) ($existingUser['status'] ?? '') === self::STATUS_BANNED;
+        $existingBlockReason = $this->normalizeBlockReason($existingUser['blocked_reason'] ?? null);
+
+        return [
+            'blocked_at' => $wasBlocked && trim((string) ($existingUser['blocked_at'] ?? '')) !== ''
+                ? (string) $existingUser['blocked_at']
+                : date('Y-m-d H:i:s'),
+            'blocked_by' => $actorIdentifier,
+            'blocked_reason' => $blockReason ?? $existingBlockReason,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function unblockAuditFields(): array
+    {
+        return [
+            'blocked_at' => null,
+            'blocked_by' => null,
+            'blocked_reason' => null,
+        ];
+    }
+
+    private function normalizeBlockReason(mixed $blockReason): ?string
+    {
+        $normalizedBlockReason = trim((string) ($blockReason ?? ''));
+        if ($normalizedBlockReason === '') {
+            return null;
+        }
+
+        if (mb_strlen($normalizedBlockReason) > self::MAXIMUM_BLOCK_REASON_LENGTH) {
+            throw new InvalidArgumentException(
+                'Block reason must be at most ' . self::MAXIMUM_BLOCK_REASON_LENGTH . ' characters.',
+            );
+        }
+
+        return $normalizedBlockReason;
     }
 
     /** @return list<array<string, mixed>> */

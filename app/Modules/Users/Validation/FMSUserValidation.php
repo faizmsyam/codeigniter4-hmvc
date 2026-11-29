@@ -10,11 +10,14 @@ final class FMSUserValidation
     public const STATUS_ACTIVE = 'active';
     public const STATUS_INACTIVE = 'inactive';
     public const STATUS_SUSPENDED = 'suspended';
+    public const STATUS_BANNED = 'banned';
     public const STATUS_LOCKED = 'locked';
 
     public const SOURCE_PUBLIC = 'public';
     public const SOURCE_ADMIN = 'admin';
     public const SOURCE_IMPORT = 'import';
+
+    public const MAXIMUM_BLOCK_REASON_LENGTH = 500;
 
     /**
      * @return array<int, string>
@@ -26,6 +29,7 @@ final class FMSUserValidation
             self::STATUS_ACTIVE,
             self::STATUS_INACTIVE,
             self::STATUS_SUSPENDED,
+            self::STATUS_BANNED,
             self::STATUS_LOCKED,
         ];
     }
@@ -40,6 +44,25 @@ final class FMSUserValidation
             self::SOURCE_ADMIN,
             self::SOURCE_IMPORT,
         ];
+    }
+
+    /**
+     * Keterangan blokir wajib diisi dan dibatasi panjangnya.
+     *
+     * @return array<int, string>
+     */
+    public static function validateBlockReason(string $blockReason): array
+    {
+        $normalizedBlockReason = trim($blockReason);
+        if ($normalizedBlockReason === '') {
+            return ['Keterangan blokir wajib diisi.'];
+        }
+
+        if (mb_strlen($normalizedBlockReason) > self::MAXIMUM_BLOCK_REASON_LENGTH) {
+            return ['Keterangan blokir maksimal ' . self::MAXIMUM_BLOCK_REASON_LENGTH . ' karakter.'];
+        }
+
+        return [];
     }
 
     /**

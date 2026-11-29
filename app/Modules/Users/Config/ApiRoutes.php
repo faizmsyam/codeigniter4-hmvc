@@ -28,6 +28,8 @@ $routes->group('users', ['filter' => $usersApiFilter], static function (RouteCol
     $routes->post('(:segment)/verify-email', [FMSUsersApiController::class, 'verifyEmail']);
     $routes->post('(:segment)/unverify-email', [FMSUsersApiController::class, 'unverifyEmail']);
     $routes->patch('(:segment)/status', [FMSUsersApiController::class, 'changeStatus']);
+    $routes->post('(:segment)/block', [FMSUsersApiController::class, 'block']);
+    $routes->post('(:segment)/unblock', [FMSUsersApiController::class, 'unblock']);
     $routes->get('(:segment)/sessions', [FMSUsersApiController::class, 'sessions']);
     $routes->delete('(:segment)/sessions', [FMSUsersApiController::class, 'revokeSessions']);
     $routes->get('(:segment)/groups', [FMSUsersApiController::class, 'groups']);

@@ -227,6 +227,39 @@ $baseUrl = site_url('api/v1/users');
   </div>
 </div>
 
+<!-- Modal Blokir Pengguna -->
+<div class="modal fade" id="userBlockModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="ri-forbid-2-line me-2"></i>Blokir Pengguna</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <form id="userBlockForm" autocomplete="off">
+        <input type="hidden" id="userBlockUuid">
+        <div class="modal-body">
+          <p class="small text-muted mb-3">
+            Blokir akun <strong id="userBlockUsername"></strong>. Semua sesi aktif akan dicabut dan pengguna tidak dapat login sampai blokir dipulihkan.
+          </p>
+          <div class="mb-1">
+            <label class="form-label fw-semibold" for="userBlockReason">Keterangan Blokir <span class="text-danger">*</span></label>
+            <textarea class="form-control" id="userBlockReason" name="blocked_reason" rows="3" maxlength="500" placeholder="Contoh: Pelanggaran kebijakan keamanan pada 29 Nov 2026" required></textarea>
+            <div class="form-text">Maksimal 500 karakter. Keterangan tersimpan sebagai jejak audit.</div>
+          </div>
+          <div id="userBlockError" class="alert alert-danger py-2 px-3 small d-none mt-2"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-danger btn-sm" id="btnUserBlockSubmit">
+            <span id="userBlockBtnText">Blokir</span>
+            <span id="userBlockBtnSpinner" class="spinner-border spinner-border-sm ms-1 d-none"></span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
 <script>
 document.addEventListener('DOMContentLoaded', function() {
   'use strict';
@@ -266,6 +299,7 @@ document.addEventListener('DOMContentLoaded', function() {
   const userPasswordModal = new bootstrap.Modal(document.getElementById(`userPasswordModal`));
   const userGroupsModal   = new bootstrap.Modal(document.getElementById(`userGroupsModal`));
   const userSessionsModal = new bootstrap.Modal(document.getElementById(`userSessionsModal`));
+  const userBlockModal    = new bootstrap.Modal(document.getElementById(`userBlockModal`));
 
   const userForm = document.getElementById(`userForm`);
   const userPasswordForm = document.getElementById(`userPasswordForm`);
@@ -280,7 +314,7 @@ document.addEventListener('DOMContentLoaded', function() {
     return `${String(d.getDate()).padStart(2, `0`)} ${d.toLocaleString(`id`, { month: `short` })} ${d.getFullYear()}`;
   }
 
-  function statusBadge(status, uuid, username) {
+  function statusBadge(status, uuid, username, blockedReason) {
     const map = {
       active:   [`success`,   `Aktif`],
       inactive: [`secondary`, `Nonaktif`],
@@ -288,6 +322,13 @@ document.addEventListener('DOMContentLoaded', function() {
       deleted:  [`dark`,      `Dihapus`],
     };
     const [color, label] = map[status] ?? [`secondary`, esc(status)];
+
+    /* Akun terblokir memakai badge beralasan; pemulihan lewat tombol khusus. */
+    if (status === `banned`) {
+      const reason = String(blockedReason || ``).trim();
+      return `<span class="badge bg-danger-transparent" ${reason ? `title="Alasan: ${esc(reason)}"` : ``}>${label}</span>`
+        + (reason ? `<small class="d-block text-muted text-truncate" style="max-width:160px" title="${esc(reason)}">${esc(reason)}</small>` : ``);
+    }
 
     if (!CAN_CHANGE_STATUS || status === `deleted`) {
       return `<span class="badge bg-${color}-transparent">${label}</span>`;
@@ -369,6 +410,13 @@ document.addEventListener('DOMContentLoaded', function() {
       actions.push(`<button type="button" class="btn btn-outline-info btn-glare btn-sm ms-1 js-user-restore" data-uuid="${esc(u.uuid)}" data-username="${esc(u.username)}" title="Pulihkan"><i class="ri-restart-line"></i> Pulihkan</button>`);
     }
 
+    /* Blokir akun: status banned + keterangan wajib. Dapat dipulihkan kembali. */
+    if (CAN_CHANGE_STATUS && u.status !== `deleted`) {
+      actions.push(u.status === `banned`
+        ? `<button type="button" class="btn btn-outline-success btn-glare btn-sm ms-1 js-user-unblock" data-uuid="${esc(u.uuid)}" data-username="${esc(u.username)}" title="Pulihkan Blokir"><i class="ri-lock-unlock-line"></i> Pulihkan</button>`
+        : `<button type="button" class="btn btn-outline-danger btn-glare btn-sm ms-1 js-user-block" data-uuid="${esc(u.uuid)}" data-username="${esc(u.username)}" title="Blokir Akun"><i class="ri-forbid-2-line"></i></button>`);
+    }
+
     if (CAN_ASSIGN_GROUPS && u.status !== `deleted`) {
       actions.push(`<button type="button" class="btn btn-outline-secondary btn-glare btn-sm ms-1 js-user-groups" data-uuid="${esc(u.uuid)}" data-username="${esc(u.username)}" title="Atur Kelompok"><i class="ri-group-line"></i></button>`);
     }
@@ -424,7 +472,7 @@ document.addEventListener('DOMContentLoaded', function() {
         </td>
         <td>${esc(u.full_name || `-`)}</td>
         <td class="text-muted small">${esc(u.email)}</td>
-        <td class="text-center">${statusBadge(u.status, u.uuid, u.username)}</td>
+        <td class="text-center">${statusBadge(u.status, u.uuid, u.username, u.blocked_reason)}</td>
         <td class="text-center">${verifiedBadge(u.is_email_verified)}</td>
         <td class="text-center">${totpBadge(u)}</td>
         <td class="text-muted small">${formatDate(u.created_at)}</td>
@@ -681,6 +729,38 @@ document.addEventListener('DOMContentLoaded', function() {
       return;
     }
 
+    /* Blokir Akun (buka modal keterangan) */
+    const btnBlock = e.target.closest(`.js-user-block`);
+    if (btnBlock) {
+      document.getElementById(`userBlockUuid`).value = btnBlock.dataset.uuid;
+      document.getElementById(`userBlockUsername`).textContent = btnBlock.dataset.username;
+      document.getElementById(`userBlockReason`).value = ``;
+      document.getElementById(`userBlockError`).classList.add(`d-none`);
+      userBlockModal.show();
+      return;
+    }
+
+    /* Pulihkan Blokir */
+    const btnUnblock = e.target.closest(`.js-user-unblock`);
+    if (btnUnblock) {
+      const uname = btnUnblock.dataset.username;
+      FMS.confirm({
+        title: `Pulihkan Blokir`,
+        message: `Pulihkan akun "${uname}" dari status diblokir?`,
+        description: `Status akun kembali aktif dan pengguna dapat login lagi.`,
+        confirmLabel: `Pulihkan`,
+        loadingLabel: `Memulihkan...`,
+        variant: `success`,
+        action: function () {
+          return FMS.post(`${BASE_URL}/${btnUnblock.dataset.uuid}/unblock`, {}).then(function() {
+            FMS.toast(`Blokir ${uname} berhasil dipulihkan.`, true);
+            loadUsers(currentPage);
+          });
+        }
+      });
+      return;
+    }
+
     /* Lock Akun */
     const btnLock = e.target.closest(`.js-user-lock`);
     if (btnLock) {
@@ -925,6 +1005,46 @@ document.addEventListener('DOMContentLoaded', function() {
       errBox.classList.remove(`d-none`);
     }).finally(function() {
       btn.disabled = false;
+    });
+  });
+
+  /* Blokir Pengguna Submit */
+  document.getElementById(`userBlockForm`).addEventListener(`submit`, function(e) {
+    e.preventDefault();
+    const uuid   = document.getElementById(`userBlockUuid`).value;
+    const reason = document.getElementById(`userBlockReason`).value.trim();
+    const errBox = document.getElementById(`userBlockError`);
+    const btn     = document.getElementById(`btnUserBlockSubmit`);
+    const btnText = document.getElementById(`userBlockBtnText`);
+    const spinner = document.getElementById(`userBlockBtnSpinner`);
+
+    errBox.classList.add(`d-none`);
+
+    if (reason === ``) {
+      errBox.textContent = `Keterangan blokir wajib diisi.`;
+      errBox.classList.remove(`d-none`);
+      return;
+    }
+
+    btn.disabled = true;
+    btnText.textContent = `Memblokir...`;
+    spinner.classList.remove(`d-none`);
+
+    FMS.post(`${BASE_URL}/${uuid}/block`, { blocked_reason: reason }).then(function() {
+      userBlockModal.hide();
+      FMS.toast(`Pengguna berhasil diblokir.`, true);
+      loadUsers(currentPage);
+    }).catch(function(err) {
+      let message = err.message || `Gagal memblokir pengguna.`;
+      if (err && err.errors && err.errors.blocked_reason) {
+        message = [].concat(err.errors.blocked_reason).join(` `);
+      }
+      errBox.textContent = message;
+      errBox.classList.remove(`d-none`);
+    }).finally(function() {
+      btn.disabled = false;
+      btnText.textContent = `Blokir`;
+      spinner.classList.add(`d-none`);
     });
   });
 
