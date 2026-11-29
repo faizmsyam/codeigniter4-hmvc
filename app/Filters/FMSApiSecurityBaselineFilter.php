@@ -27,6 +27,13 @@ final class FMSApiSecurityBaselineFilter implements FilterInterface
 
     private const BODYLESS_METHODS = ['GET', 'HEAD', 'OPTIONS'];
 
+    private const MULTIPART_WILDCARD = '*';
+
+    /**
+     * Endpoint yang boleh menerima multipart/form-data (form dengan upload).
+     * Tambahkan suffix path endpoint baru di sini, atau isi ['*'] agar semua
+     * endpoint /api/v1 otomatis menerima multipart.
+     */
     private const MULTIPART_ALLOWED_PATH_SUFFIXES = [
         '/uploads/images',
         '/brand/images',
@@ -48,7 +55,7 @@ final class FMSApiSecurityBaselineFilter implements FilterInterface
         $requestMethod = strtoupper($request->getMethod());
 
         $declaredBodyBytes = $this->declaredBodySize($request);
-        $maximumBodyBytes = $this->isMultipartUploadPath($request)
+        $maximumBodyBytes = $this->isMultipartRequest($request) && $this->isMultipartUploadPath($request)
             ? $securityConfiguration->maximumUploadBodyBytes
             : $securityConfiguration->maximumJsonBodyBytes;
 
@@ -63,6 +70,15 @@ final class FMSApiSecurityBaselineFilter implements FilterInterface
 
         if ($securityConfiguration->requireJsonContentType && ! $this->isBodyless($requestMethod)) {
             if (! $this->hasAcceptableContentType($request)) {
+                if ($this->isMultipartRequest($request)) {
+                    return $this->reject(
+                        $request,
+                        'FMS_API_MULTIPART_NOT_ALLOWED',
+                        $this->multipartNotAllowedMessage($request),
+                        415,
+                    );
+                }
+
                 return $this->reject(
                     $request,
                     'FMS_API_CONTENT_TYPE_INVALID',
@@ -136,7 +152,11 @@ final class FMSApiSecurityBaselineFilter implements FilterInterface
 
     private function isMultipartUploadPath(RequestInterface $request): bool
     {
-        $requestPath = '/' . trim($request->getUri()->getPath(), '/');
+        if (in_array(self::MULTIPART_WILDCARD, self::MULTIPART_ALLOWED_PATH_SUFFIXES, true)) {
+            return true;
+        }
+
+        $requestPath = $this->requestPath($request);
         foreach (self::MULTIPART_ALLOWED_PATH_SUFFIXES as $allowedSuffix) {
             if (str_ends_with($requestPath, $allowedSuffix)) {
                 return true;
@@ -146,20 +166,57 @@ final class FMSApiSecurityBaselineFilter implements FilterInterface
         return false;
     }
 
-    private function hasAcceptableContentType(RequestInterface $request): bool
+    private function requestPath(RequestInterface $request): string
+    {
+        return '/' . trim($request->getUri()->getPath(), '/');
+    }
+
+    private function requestMediaType(RequestInterface $request): string
     {
         $contentType = strtolower(trim($request->getHeaderLine('Content-Type')));
-        if ($contentType === '') {
+
+        return trim(explode(';', $contentType)[0]);
+    }
+
+    private function isMultipartRequest(RequestInterface $request): bool
+    {
+        return $this->requestMediaType($request) === self::MULTIPART_MEDIA_TYPE;
+    }
+
+    private function hasAcceptableContentType(RequestInterface $request): bool
+    {
+        $mediaType = $this->requestMediaType($request);
+        if ($mediaType === '') {
             return false;
         }
-
-        $mediaType = trim(explode(';', $contentType)[0]);
 
         if ($mediaType === self::JSON_MEDIA_TYPE) {
             return true;
         }
 
         return $mediaType === self::MULTIPART_MEDIA_TYPE && $this->isMultipartUploadPath($request);
+    }
+
+    /**
+     * Petunjuk konfigurasi hanya tampil di luar production; production cukup
+     * pesan umum dan detailnya dicatat ke log.
+     */
+    private function multipartNotAllowedMessage(RequestInterface $request): string
+    {
+        $requestPath = $this->requestPath($request);
+        $configurationHint = 'Tambahkan suffix path endpoint ini ke MULTIPART_ALLOWED_PATH_SUFFIXES di '
+            . 'app/Filters/FMSApiSecurityBaselineFilter.php, atau isi [\'*\'] agar semua endpoint otomatis diizinkan.';
+
+        log_message('warning', 'Multipart ditolak untuk {path}. {hint}', [
+            'path' => $requestPath,
+            'hint' => $configurationHint,
+        ]);
+
+        if (ENVIRONMENT === 'production') {
+            return 'Upload file belum diizinkan untuk endpoint ini.';
+        }
+
+        return 'Upload file (multipart/form-data) belum diizinkan untuk endpoint ' . $requestPath . '. ' . $configurationHint;
     }
 
     /**

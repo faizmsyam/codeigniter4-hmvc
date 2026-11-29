@@ -1082,6 +1082,7 @@ final class FMSDatabasePrivilegesManagementRepository implements FMSPrivilegesMa
         $this->databaseConnection
             ->table('m_users')
             ->set('session_version', 'session_version + 1', false)
+            ->set('token_version', 'token_version + 1', false)
             ->whereIn('id', $memberUserIdentifiers)
             ->update();
     }
@@ -1095,6 +1096,7 @@ final class FMSDatabasePrivilegesManagementRepository implements FMSPrivilegesMa
         $this->databaseConnection
             ->table('m_users')
             ->set('session_version', 'session_version + 1', false)
+            ->set('token_version', 'token_version + 1', false)
             ->update();
     }
 
@@ -1103,6 +1105,7 @@ final class FMSDatabasePrivilegesManagementRepository implements FMSPrivilegesMa
         $this->databaseConnection
             ->table('m_users')
             ->set('session_version', 'session_version + 1', false)
+            ->set('token_version', 'token_version + 1', false)
             ->where('id', $userIdentifier)
             ->update();
     }

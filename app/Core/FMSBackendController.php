@@ -248,7 +248,7 @@ class FMSBackendController extends FMSController
         }
 
         try {
-            $config  = config(\App\Config\FMSUploads::class);
+            $config  = \App\Config\FMSUploads::runtimeConfig();
             $storage = \App\Modules\Uploads\Services\FMSObjectStorageFactory::create($config);
             $service = new \App\Modules\Uploads\Services\FMSPrivateUploadService(
                 $storage,
@@ -256,7 +256,12 @@ class FMSBackendController extends FMSController
                 $config->presignedUrlMaximumTtlSeconds,
             );
 
-            return $service->signedReadUrl($rawAvatar, $config->presignedUrlTtlSeconds);
+            $objectKey = (new \App\Modules\Uploads\Services\FMSUploadNamingService())->objectKeyFor(
+                \App\Modules\Users\Controllers\Api\FMSProfileApiController::AVATAR_FOLDER,
+                $rawAvatar,
+            );
+
+            return $service->signedReadUrl($objectKey, $config->presignedUrlTtlSeconds);
         } catch (\Throwable $e) {
             log_message('error', 'resolveSessionAvatarUrl error: {msg}', ['msg' => $e->getMessage()]);
 

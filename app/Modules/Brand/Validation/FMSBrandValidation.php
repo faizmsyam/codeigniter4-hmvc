@@ -12,7 +12,10 @@ final class FMSBrandValidation
 {
     private const BRAND_UUID_PATTERN = '/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\z/i';
 
-    private const STORED_IMAGE_PATTERN = '#\Afms-brand/fms-[A-Za-z0-9]{16,64}\.webp\z#';
+    public const IMAGE_FOLDER = 'fms-brand';
+
+    /* Nama file saja; prefix folder lama tetap diterima untuk data existing. */
+    private const STORED_IMAGE_PATTERN = '#\A(?:fms-brand/)?fms-[A-Za-z0-9]{16,64}\.webp\z#';
 
     /**
      * @param array<string, mixed> $brandData
@@ -44,10 +47,6 @@ final class FMSBrandValidation
         }
 
         if (str_contains($storedImagePath, '\\') || str_contains($storedImagePath, '..') || str_contains($storedImagePath, "\0")) {
-            return false;
-        }
-
-        if (substr_count($storedImagePath, '/') !== 1) {
             return false;
         }
 

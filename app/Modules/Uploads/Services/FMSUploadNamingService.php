@@ -98,6 +98,20 @@ final class FMSUploadNamingService
         return 'fms-' . bin2hex(random_bytes(16)) . '.webp';
     }
 
+    /**
+     * DB menyimpan nama file saja; object key disusun ulang dari folder.
+     * Nilai lama berformat folder/file dikembalikan apa adanya.
+     */
+    public function objectKeyFor(string $folderName, string $storedValue): string
+    {
+        $trimmedStoredValue = trim($storedValue);
+        if (str_contains($trimmedStoredValue, '/')) {
+            return $trimmedStoredValue;
+        }
+
+        return $this->normalizeFolderName($folderName) . '/' . $trimmedStoredValue;
+    }
+
     public function isSafeStoredFilename(string $storedFilename): bool
     {
         return preg_match(self::FILENAME_PATTERN, $storedFilename) === 1;

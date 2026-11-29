@@ -15,6 +15,7 @@ use App\Modules\Brand\Services\FMSBrandIdentityService;
 use App\Modules\Brand\Services\FMSBrandService;
 use App\Modules\Brand\Validation\FMSBrandValidation;
 use App\Modules\Uploads\Exceptions\FMSUploadException;
+use App\Modules\Uploads\Services\FMSUploadNamingService;
 use App\Modules\Uploads\Services\FMSWebPUploadService;
 use CodeIgniter\HTTP\ResponseInterface;
 use InvalidArgumentException;
@@ -321,8 +322,8 @@ final class FMSBrandApiController extends FMSApiController
                 continue;
             }
 
-            $storedFile = $this->uploadService()->storeUploadedFile($uploadedFile, 'fms-brand');
-            $storedImagePaths[$storageFieldName] = $storedFile['object_key'];
+            $storedFile = $this->uploadService()->storeUploadedFile($uploadedFile, FMSBrandValidation::IMAGE_FOLDER);
+            $storedImagePaths[$storageFieldName] = $storedFile['file_name'];
         }
 
         if ($storedImagePaths !== []) {
@@ -348,7 +349,7 @@ final class FMSBrandApiController extends FMSApiController
     {
         foreach ($storedImagePaths as $relativeImagePath) {
             try {
-                $this->uploadService()->deleteStoredFile($relativeImagePath);
+                $this->uploadService()->deleteStoredFile($this->brandObjectKey($relativeImagePath));
             } catch (Throwable $cleanupException) {
                 log_message('error', 'Brand image cleanup failed: {message}', ['message' => $cleanupException->getMessage()]);
             }
@@ -368,11 +369,16 @@ final class FMSBrandApiController extends FMSApiController
             }
 
             try {
-                $this->uploadService()->deleteStoredFile($previousImagePath);
+                $this->uploadService()->deleteStoredFile($this->brandObjectKey($previousImagePath));
             } catch (Throwable $cleanupException) {
                 log_message('error', 'Brand replaced image cleanup failed: {message}', ['message' => $cleanupException->getMessage()]);
             }
         }
+    }
+
+    private function brandObjectKey(string $storedImageName): string
+    {
+        return (new FMSUploadNamingService())->objectKeyFor(FMSBrandValidation::IMAGE_FOLDER, $storedImageName);
     }
 
     /**

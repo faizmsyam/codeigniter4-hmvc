@@ -4,7 +4,7 @@
       <h4 class="mb-1">Hak Akses Pengguna</h4>
       <small class="text-muted">Pilih kelompok pengguna, lalu tentukan menu dan fitur yang boleh digunakan.</small>
     </div>
-    <button id="savePrivileges" class="btn btn-primary btn-glare btn-wave label-btn" type="button">
+    <button id="savePrivileges" class="btn btn-primary btn-glare label-btn" type="button">
       <i class="ri-save-line label-btn-icon me-2"></i>Simpan
     </button>
   </div>

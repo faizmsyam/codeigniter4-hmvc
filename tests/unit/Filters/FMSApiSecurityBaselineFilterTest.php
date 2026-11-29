@@ -38,6 +38,29 @@ final class FMSApiSecurityBaselineFilterTest extends CIUnitTestCase
         $this->assertStringContainsString('"code":415', (string) $response->getBody());
     }
 
+    public function testRejectsMultipartOnUnlistedPathWithConfigurationHint(): void
+    {
+        $filter = new FMSApiSecurityBaselineFilter(new FMSApiSecurity());
+        $request = $this->request('POST', ['Content-Type' => 'multipart/form-data; boundary=x']);
+        $request->getUri()->setPath('api/v1/products/store');
+
+        $response = $filter->before($request);
+
+        $this->assertNotNull($response);
+        $this->assertSame(415, $response->getStatusCode());
+        $this->assertStringContainsString('MULTIPART_ALLOWED_PATH_SUFFIXES', (string) $response->getBody());
+        $this->assertStringContainsString('/api/v1/products/store', (string) $response->getBody());
+    }
+
+    public function testAllowsMultipartOnListedPath(): void
+    {
+        $filter = new FMSApiSecurityBaselineFilter(new FMSApiSecurity());
+        $request = $this->request('POST', ['Content-Type' => 'multipart/form-data; boundary=x']);
+        $request->getUri()->setPath('api/v1/profile/avatar');
+
+        $this->assertNull($filter->before($request));
+    }
+
     public function testRejectsOversizedPayloadBeforeController(): void
     {
         $configuration = new FMSApiSecurity();

@@ -91,7 +91,7 @@ final class FMSUploadsApiController extends FMSApiController
     public function download(string $bucketName, string ...$objectKeySegments): ResponseInterface
     {
         try {
-            $configuration = config(FMSUploads::class);
+            $configuration = FMSUploads::runtimeConfig();
             $objectStorage = FMSObjectStorageFactory::create($configuration);
 
             if ($objectStorage->driverName() !== 'local' || ! hash_equals($objectStorage->bucketName(), rawurldecode($bucketName))) {

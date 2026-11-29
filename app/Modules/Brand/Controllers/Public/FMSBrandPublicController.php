@@ -4,7 +4,9 @@ namespace App\Modules\Brand\Controllers\Public;
 
 use App\Core\FMSController;
 use App\Modules\Brand\Models\FMSBrandModel;
+use App\Modules\Brand\Validation\FMSBrandValidation;
 use App\Modules\Uploads\Services\FMSObjectStorageFactory;
+use App\Modules\Uploads\Services\FMSUploadNamingService;
 use CodeIgniter\HTTP\ResponseInterface;
 use Throwable;
 
@@ -162,6 +164,8 @@ final class FMSBrandPublicController extends FMSController
         if ($objectKey === '' || str_starts_with($objectKey, 'http://') || str_starts_with($objectKey, 'https://')) {
             return null;
         }
+
+        $objectKey = (new FMSUploadNamingService())->objectKeyFor(FMSBrandValidation::IMAGE_FOLDER, $objectKey);
 
         return FMSObjectStorageFactory::create()->readObject($objectKey);
     }

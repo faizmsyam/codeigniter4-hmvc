@@ -134,7 +134,7 @@ $pageLocked = <<<HTML
             </div>
 
             <div class="footer">
-                &copy; 2026 Cafeweb Indonesia
+                &copy; 2026 FMS Signature
             </div>
         </div>
     </body>
@@ -147,7 +147,7 @@ if (! is_file($licenseFile)) {
     exit;
 }
 
-$serverKey = '9fb2d3aa180bf5fa59df7ba501b8a00f87eb6d6e';
+$serverKey = 'bd12ed4ab8571539b45b70e30370ccdb44eaaffe';
 
 $license = trim(file_get_contents($licenseFile));
 

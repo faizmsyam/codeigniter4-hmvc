@@ -15,6 +15,7 @@ use App\Modules\Privileges\Services\FMSPrivilegesEffectivePermissionService;
 use App\Modules\Uploads\Exceptions\FMSUploadException;
 use App\Modules\Uploads\Services\FMSObjectStorageFactory;
 use App\Modules\Uploads\Services\FMSPrivateUploadService;
+use App\Modules\Uploads\Services\FMSUploadNamingService;
 use App\Modules\Uploads\Services\FMSWebPUploadService;
 use App\Modules\Users\Models\FMSUserModel;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -24,6 +25,8 @@ use Throwable;
 final class FMSProfileApiController extends FMSApiController
 {
     private const SWITCHABLE_GROUP_LIMIT = 100;
+
+    public const AVATAR_FOLDER = 'fms-avatars';
 
     private FMSActivityLogService $activityLogService;
 
@@ -324,30 +327,30 @@ final class FMSProfileApiController extends FMSApiController
 
         try {
             $uploadService = new FMSWebPUploadService();
-            $storedUpload = $uploadService->storeUploadedFile($uploadedFile, 'fms-avatars');
+            $storedUpload = $uploadService->storeUploadedFile($uploadedFile, self::AVATAR_FOLDER);
 
             /* Hapus avatar lama dari storage jika ada */
             $oldUser = (new FMSUserModel())->find($userIdentifier);
-            $oldObjectKey = (string) ($oldUser['avatar'] ?? '');
-            if ($oldObjectKey !== '') {
+            $oldAvatarName = (string) ($oldUser['avatar'] ?? '');
+            if ($oldAvatarName !== '' && ! str_starts_with($oldAvatarName, 'http://') && ! str_starts_with($oldAvatarName, 'https://')) {
                 try {
-                    $uploadService->deleteStoredFile($oldObjectKey);
+                    $uploadService->deleteStoredFile((new FMSUploadNamingService())->objectKeyFor(self::AVATAR_FOLDER, $oldAvatarName));
                 } catch (Throwable $cleanupException) {
                     log_message('error', 'Profile avatar cleanup: {msg}', ['msg' => $cleanupException->getMessage()]);
                 }
             }
 
-            /* Simpan object_key (bukan presigned URL) ke DB */
+            /* Simpan nama file saja (tanpa folder, bukan presigned URL) ke DB */
             (new FMSUserModel())->update($userIdentifier, [
-                'avatar'     => $storedUpload['object_key'],
+                'avatar'     => $storedUpload['file_name'],
                 'updated_by' => $userIdentifier,
             ]);
 
             /* Presigned URL segar untuk dikembalikan ke JS */
-            $freshAvatarUrl = $this->resolveAvatarUrl($storedUpload['object_key']);
+            $freshAvatarUrl = $this->resolveAvatarUrl($storedUpload['file_name']);
 
             /* Sync session */
-            session()->set('fms_backend_avatar', $storedUpload['object_key']);
+            session()->set('fms_backend_avatar', $storedUpload['file_name']);
         } catch (InvalidArgumentException $exception) {
             return $this->respondUnprocessableEntity($exception->getMessage());
         } catch (FMSUploadException $exception) {
@@ -663,7 +666,7 @@ final class FMSProfileApiController extends FMSApiController
         }
 
         try {
-            $uploadConfiguration = config(FMSUploads::class);
+            $uploadConfiguration = FMSUploads::runtimeConfig();
             $objectStorage = FMSObjectStorageFactory::create($uploadConfiguration);
             $privateUploadService = new FMSPrivateUploadService(
                 $objectStorage,
@@ -671,7 +674,10 @@ final class FMSProfileApiController extends FMSApiController
                 $uploadConfiguration->presignedUrlMaximumTtlSeconds,
             );
 
-            return $privateUploadService->signedReadUrl($objectKey, $uploadConfiguration->presignedUrlTtlSeconds);
+            return $privateUploadService->signedReadUrl(
+                (new FMSUploadNamingService())->objectKeyFor(self::AVATAR_FOLDER, $objectKey),
+                $uploadConfiguration->presignedUrlTtlSeconds,
+            );
         } catch (Throwable $exception) {
             log_message('error', 'Profile resolveAvatarUrl: {msg}', ['msg' => $exception->getMessage()]);
 
