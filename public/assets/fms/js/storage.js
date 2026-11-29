@@ -57,14 +57,23 @@
     if (settingsForm) {
       settingsForm.addEventListener('submit', function (event) {
         event.preventDefault();
-        FMS.post(settingsRoot.dataset.passwordUrl, Object.fromEntries(new FormData(settingsForm)), { blockUI: true })
-          .then(function () {
-            FMS.toast('Password berhasil diubah.', true);
-            settingsForm.reset();
-          })
-          .catch(function (error) {
-            FMS.toast((error && error.message) || 'Gagal mengubah password.', false);
-          });
+        const passwordPayload = Object.fromEntries(new FormData(settingsForm));
+        FMS.confirm({
+          title: 'Ganti Password',
+          message: 'Perbarui password akun storage Anda?',
+          confirmLabel: 'Ya, Perbarui',
+          variant: 'warning'
+        }).then(function (ok) {
+          if (!ok) return;
+          FMS.post(settingsRoot.dataset.passwordUrl, passwordPayload, { blockUI: true })
+            .then(function () {
+              FMS.toast('Password berhasil diubah.', true);
+              settingsForm.reset();
+            })
+            .catch(function (error) {
+              FMS.toast((error && error.message) || 'Gagal mengubah password.', false);
+            });
+        });
       });
     }
   }
@@ -135,16 +144,25 @@
     }
 
     saveBtn.addEventListener('click', function () {
-      FMS.post(url, { allowed_mime_types: collect() }, { blockUI: true })
-        .then(function (result) {
-          const data = (result && result.data) || result || {};
-          const saved = data.allowed_mime_types || [];
-          FMS.toast('MIME diizinkan disimpan (' + saved.length + ' tipe).', true);
-          load();
-        })
-        .catch(function (error) {
-          FMS.toast((error && error.message) || 'Gagal menyimpan MIME.', false);
-        });
+      const selected = collect();
+      FMS.confirm({
+        title: 'Simpan MIME',
+        message: 'Simpan ' + selected.length + ' tipe MIME yang diizinkan?',
+        confirmLabel: 'Ya, Simpan',
+        variant: 'primary'
+      }).then(function (ok) {
+        if (!ok) return;
+        FMS.post(url, { allowed_mime_types: selected }, { blockUI: true })
+          .then(function (result) {
+            const data = (result && result.data) || result || {};
+            const saved = data.allowed_mime_types || [];
+            FMS.toast('MIME diizinkan disimpan (' + saved.length + ' tipe).', true);
+            load();
+          })
+          .catch(function (error) {
+            FMS.toast((error && error.message) || 'Gagal menyimpan MIME.', false);
+          });
+      });
     });
     allBtn.addEventListener('click', function () { setAll(true); });
     noneBtn.addEventListener('click', function () { setAll(false); });
@@ -219,14 +237,23 @@
       const secret = el('fmsStorageS3Secret').value;
       if (secret) payload.storage_config.s3_secret_access_key = secret;
 
-      FMS.post(url, payload, { blockUI: true })
-        .then(function () {
-          FMS.toast('Konfigurasi storage disimpan.', true);
-          load();
-        })
-        .catch(function (error) {
-          FMS.toast((error && error.message) || 'Gagal menyimpan konfigurasi.', false);
-        });
+      FMS.confirm({
+        title: 'Simpan Konfigurasi Storage',
+        message: 'Simpan konfigurasi storage (driver ' + payload.storage_config.storage_driver + ')?',
+        description: 'Perubahan driver/path langsung memengaruhi lokasi penyimpanan file.',
+        confirmLabel: 'Ya, Simpan',
+        variant: 'primary'
+      }).then(function (ok) {
+        if (!ok) return;
+        FMS.post(url, payload, { blockUI: true })
+          .then(function () {
+            FMS.toast('Konfigurasi storage disimpan.', true);
+            load();
+          })
+          .catch(function (error) {
+            FMS.toast((error && error.message) || 'Gagal menyimpan konfigurasi.', false);
+          });
+      });
     });
 
     el('fmsStorageConfigReload').addEventListener('click', load);
@@ -490,6 +517,16 @@
     }
 
     /* Modal rename (tanpa window.prompt) */
+    function confirmUpload(count, run) {
+      if (!count) return;
+      FMS.confirm({
+        title: 'Upload File',
+        message: 'Upload ' + count + ' file ke folder ini?',
+        confirmLabel: 'Ya, Upload',
+        variant: 'primary'
+      }).then(function (ok) { if (ok) run(); });
+    }
+
     function promptRename(title, currentName, onConfirm) {
       const modal = document.createElement('div');
       modal.className = 'modal fade fms-storage-prompt';
@@ -556,23 +593,33 @@
     if (newFolderBtn) {
       newFolderBtn.addEventListener('click', function () {
         promptRename('Buat Folder', '', function (name) {
-          FMS.post(api + '/objects/folder', { prefix: currentPrefix, name: name }, { blockUI: true })
-            .then(function () {
-              FMS.toast('Folder "' + name + '" dibuat.', true);
-              load(currentPrefix, 1);
-            })
-            .catch(function (error) {
-              FMS.toast((error && error.message) || 'Gagal membuat folder.', false);
-            });
+          FMS.confirm({
+            title: 'Buat Folder',
+            message: 'Buat folder "' + name + '"?',
+            confirmLabel: 'Ya, Buat',
+            variant: 'primary'
+          }).then(function (ok) {
+            if (!ok) return;
+            FMS.post(api + '/objects/folder', { prefix: currentPrefix, name: name }, { blockUI: true })
+              .then(function () {
+                FMS.toast('Folder "' + name + '" dibuat.', true);
+                load(currentPrefix, 1);
+              })
+              .catch(function (error) {
+                FMS.toast((error && error.message) || 'Gagal membuat folder.', false);
+              });
+          });
         });
       });
     }
 
     if (uploadInput) {
       uploadInput.addEventListener('change', function (e) {
-        const files = e.target.files || [];
-        for (let i = 0; i < files.length; i++) uploadFile(files[i]);
+        const files = Array.prototype.slice.call(e.target.files || []);
         e.target.value = '';
+        confirmUpload(files.length, function () {
+          for (let i = 0; i < files.length; i++) uploadFile(files[i]);
+        });
       });
     }
 
@@ -620,7 +667,9 @@
           });
         }
         return walkEntry(entry, currentPrefix, collected);
-      })).then(function () { return runQueue(collected); });
+      })).then(function () {
+        confirmUpload(collected.length, function () { runQueue(collected); });
+      });
     }
 
     if (dropzone) {
@@ -664,7 +713,7 @@
         }
         const collected = [];
         for (let i = 0; i < files.length; i++) collected.push({ file: files[i], prefix: currentPrefix });
-        runQueue(collected);
+        confirmUpload(collected.length, function () { runQueue(collected); });
       });
       dropzone.addEventListener('click', function () {
         if (uploadInput) uploadInput.click();
@@ -688,14 +737,22 @@
         const isFolder = action.dataset.kind === 'folder';
         const currentName = key.split('/').pop();
         promptRename(isFolder ? 'Rename Folder' : 'Rename Object', currentName, function (name) {
-          FMS.post(api + '/objects/rename', { key: key, name: name, type: isFolder ? 'folder' : 'object' }, { blockUI: true })
-            .then(function () {
-              FMS.toast((isFolder ? 'Folder' : 'Object') + ' berhasil di-rename.', true);
-              load(currentPrefix, currentPage);
-            })
-            .catch(function (error) {
-              FMS.toast((error && error.message) || 'Rename gagal.', false);
-            });
+          FMS.confirm({
+            title: isFolder ? 'Rename Folder' : 'Rename Object',
+            message: 'Ubah nama "' + currentName + '" menjadi "' + name + '"?',
+            confirmLabel: 'Ya, Simpan',
+            variant: 'primary'
+          }).then(function (ok) {
+            if (!ok) return;
+            FMS.post(api + '/objects/rename', { key: key, name: name, type: isFolder ? 'folder' : 'object' }, { blockUI: true })
+              .then(function () {
+                FMS.toast((isFolder ? 'Folder' : 'Object') + ' berhasil di-rename.', true);
+                load(currentPrefix, currentPage);
+              })
+              .catch(function (error) {
+                FMS.toast((error && error.message) || 'Rename gagal.', false);
+              });
+          });
         });
         return;
       }
@@ -1012,16 +1069,26 @@
       if (!editingUserId) data.username = document.getElementById('fmsStorageUserUsername').value;
       if (!data.password) delete data.password;
 
-      const request = editingUserId
-        ? FMS.put(api + '/users/' + editingUserId, data)
-        : FMS.post(api + '/users', data);
+      const isEdit = Boolean(editingUserId);
+      const userId = editingUserId;
+      FMS.confirm({
+        title: isEdit ? 'Perbarui User' : 'Simpan User',
+        message: isEdit ? 'Simpan perubahan user storage?' : 'Tambahkan user storage baru?',
+        confirmLabel: 'Ya, Simpan',
+        variant: 'primary'
+      }).then(function (ok) {
+        if (!ok) return;
+        const request = isEdit
+          ? FMS.put(api + '/users/' + userId, data)
+          : FMS.post(api + '/users', data);
 
-      request.then(function () {
-        FMS.toast(editingUserId ? 'User berhasil diperbarui.' : 'User berhasil dibuat.', true);
-        userModal.hide();
-        load();
-      }).catch(function (error) {
-        FMS.toast((error && error.message) || 'Gagal menyimpan user.', false);
+        request.then(function () {
+          FMS.toast(isEdit ? 'User berhasil diperbarui.' : 'User berhasil dibuat.', true);
+          userModal.hide();
+          load();
+        }).catch(function (error) {
+          FMS.toast((error && error.message) || 'Gagal menyimpan user.', false);
+        });
       });
     });
 
@@ -1037,15 +1104,23 @@
           function (input) { return input.value; }
         )
       };
-      FMS.post(api + '/roles', data)
-        .then(function () {
-          FMS.toast('Role berhasil disimpan.', true);
-          roleModal.hide();
-          load();
-        })
-        .catch(function (error) {
-          FMS.toast((error && error.message) || 'Gagal menyimpan role.', false);
-        });
+      FMS.confirm({
+        title: 'Simpan Role',
+        message: 'Simpan role "' + data.name + '"?',
+        confirmLabel: 'Ya, Simpan',
+        variant: 'primary'
+      }).then(function (ok) {
+        if (!ok) return;
+        FMS.post(api + '/roles', data)
+          .then(function () {
+            FMS.toast('Role berhasil disimpan.', true);
+            roleModal.hide();
+            load();
+          })
+          .catch(function (error) {
+            FMS.toast((error && error.message) || 'Gagal menyimpan role.', false);
+          });
+      });
     });
 
     /* Guard global: cegah browser menavigasi ke file/folder yang di-drop di luar dropzone. */

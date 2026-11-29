@@ -332,30 +332,38 @@ $baseUrl     = site_url('api/v1/user-groups');
 
       nameInput.classList.remove('is-invalid');
 
-      const button = document.getElementById('btnSaveGroup');
-      const spinner = document.getElementById('saveSpinner');
-      button.disabled = true;
-      spinner.classList.remove('d-none');
+      FMS.confirm({
+        title: hash ? 'Perbarui User Group' : 'Simpan User Group',
+        message: hash ? `Simpan perubahan user group "${name}"?` : `Tambahkan user group "${name}"?`,
+        confirmLabel: 'Ya, Simpan',
+        variant: 'primary'
+      }).then(function(ok) {
+        if (!ok) return;
+        const button = document.getElementById('btnSaveGroup');
+        const spinner = document.getElementById('saveSpinner');
+        button.disabled = true;
+        spinner.classList.remove('d-none');
 
-      const payload = {
-        name: name
-      };
-      const request = hash ?
-        FMS.patch(`${BASE_URL}/${encodeURIComponent(hash)}`, payload) :
-        FMS.post(BASE_URL, payload);
+        const payload = {
+          name: name
+        };
+        const request = hash ?
+          FMS.patch(`${BASE_URL}/${encodeURIComponent(hash)}`, payload) :
+          FMS.post(BASE_URL, payload);
 
-      request.then(function(response) {
-        groupModal.hide();
-        FMS.toast(response.message || 'User group berhasil disimpan.', true);
-        loadGroups();
-      }).catch(function(error) {
-        const message = error.message || 'Gagal menyimpan user group.';
-        document.getElementById('groupNameError').textContent = message;
-        nameInput.classList.add('is-invalid');
-        FMS.toast(message, false);
-      }).finally(function() {
-        button.disabled = false;
-        spinner.classList.add('d-none');
+        request.then(function(response) {
+          groupModal.hide();
+          FMS.toast(response.message || 'User group berhasil disimpan.', true);
+          loadGroups();
+        }).catch(function(error) {
+          const message = error.message || 'Gagal menyimpan user group.';
+          document.getElementById('groupNameError').textContent = message;
+          nameInput.classList.add('is-invalid');
+          FMS.toast(message, false);
+        }).finally(function() {
+          button.disabled = false;
+          spinner.classList.add('d-none');
+        });
       });
     }
 
@@ -378,22 +386,36 @@ $baseUrl     = site_url('api/v1/user-groups');
 
     function changeStatus(hash, currentActive) {
       const nextStatus = currentActive ? 0 : 1;
-      FMS.patch(`${BASE_URL}/${encodeURIComponent(hash)}/status`, {
-        is_active: nextStatus
-      }).then(function(response) {
-        FMS.toast(response.message || 'Status berhasil diubah.', true);
-        loadGroups();
-      }).catch(function(error) {
-        FMS.toast(error.message, false);
+      FMS.confirm({
+        title: nextStatus ? 'Aktifkan User Group' : 'Nonaktifkan User Group',
+        message: nextStatus ? 'Aktifkan user group ini?' : 'Nonaktifkan user group ini?',
+        confirmLabel: nextStatus ? 'Aktifkan' : 'Nonaktifkan',
+        loadingLabel: 'Memproses...',
+        variant: nextStatus ? 'success' : 'warning',
+        action: function() {
+          return FMS.patch(`${BASE_URL}/${encodeURIComponent(hash)}/status`, {
+            is_active: nextStatus
+          }).then(function(response) {
+            FMS.toast(response.message || 'Status berhasil diubah.', true);
+            loadGroups();
+          });
+        }
       });
     }
 
     function restoreGroup(hash) {
-      FMS.post(`${BASE_URL}/${encodeURIComponent(hash)}/restore`, {}).then(function(response) {
-        FMS.toast(response.message || 'User group berhasil dipulihkan.', true);
-        loadGroups();
-      }).catch(function(error) {
-        FMS.toast(error.message, false);
+      FMS.confirm({
+        title: 'Pulihkan User Group',
+        message: 'Pulihkan user group ini?',
+        confirmLabel: 'Pulihkan',
+        loadingLabel: 'Memulihkan...',
+        variant: 'success',
+        action: function() {
+          return FMS.post(`${BASE_URL}/${encodeURIComponent(hash)}/restore`, {}).then(function(response) {
+            FMS.toast(response.message || 'User group berhasil dipulihkan.', true);
+            loadGroups();
+          });
+        }
       });
     }
 

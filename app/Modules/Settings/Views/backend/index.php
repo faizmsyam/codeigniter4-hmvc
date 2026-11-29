@@ -598,6 +598,15 @@ $apiBaseUrl = site_url('api/v1/settings');
                   </div>
                 </div>
               </div>
+              <div class="col-md-6">
+                <div class="card border shadow-none mb-0">
+                  <div class="card-header bg-light-subtle"><h6 class="mb-0 fw-semibold"><i class="ri-eraser-line me-1"></i> Reset Cache</h6></div>
+                  <div class="card-body">
+                    <p class="small text-muted">Setara <code>spark cache:clear</code>. Menghapus semua cache aplikasi dan isi folder <code>writable/cache/</code>.</p>
+                    <button type="button" class="btn btn-danger btn-sm" id="btnOpsResetCache"><i class="ri-refresh-line me-1"></i>Reset Cache</button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -941,6 +950,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const BASIC_URL    = API_BASE + "/basic-auth";
   const OPSKEYS_URL  = API_BASE + "/ops/keys";
   const OPSMIGRATE_URL = API_BASE + "/ops/migrate";
+  const OPSCACHE_URL = API_BASE + "/ops/cache";
   const ORIGIN       = window.location.origin;
 
   const state = {
@@ -1098,9 +1108,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const spinner = document.getElementById("authSaveSpinner");
     const btn     = document.getElementById("btnSaveAuthSettings");
 
-    spinner.classList.remove("d-none");
-    btn.disabled = true;
-
     const payload = {
       public_registration_enabled:               document.getElementById("setPublicReg").checked ? 1 : 0,
       public_email_verification_required:        document.getElementById("setPublicEmailVerif").checked ? 1 : 0,
@@ -1116,16 +1123,27 @@ document.addEventListener("DOMContentLoaded", function () {
       resend_cooldown_seconds:  parseInt(document.getElementById("setCooldown").value, 10)
     };
 
-    FMS.put(AUTH_URL, payload).then(function () {
-      spinner.classList.add("d-none");
-      btn.disabled = false;
-      FMS.toast("Kebijakan autentikasi berhasil disimpan.", true);
-      loadAuthSettings();
-      loadOverview();
-    }).catch(function (err) {
-      spinner.classList.add("d-none");
-      btn.disabled = false;
-      FMS.toast(err.message || "Gagal menyimpan kebijakan autentikasi.", false);
+    FMS.confirm({
+      title: "Simpan Kebijakan Autentikasi",
+      message: "Simpan perubahan kebijakan autentikasi?",
+      description: "Perubahan langsung berlaku untuk semua pengguna.",
+      confirmLabel: "Ya, Simpan",
+      variant: "primary"
+    }).then(function (ok) {
+      if (!ok) return;
+      spinner.classList.remove("d-none");
+      btn.disabled = true;
+      FMS.put(AUTH_URL, payload).then(function () {
+        spinner.classList.add("d-none");
+        btn.disabled = false;
+        FMS.toast("Kebijakan autentikasi berhasil disimpan.", true);
+        loadAuthSettings();
+        loadOverview();
+      }).catch(function (err) {
+        spinner.classList.add("d-none");
+        btn.disabled = false;
+        FMS.toast(err.message || "Gagal menyimpan kebijakan autentikasi.", false);
+      });
     });
   });
 
@@ -1179,16 +1197,24 @@ document.addEventListener("DOMContentLoaded", function () {
       reply_to: document.getElementById("setReplyTo").value.trim(),
       timeout_seconds: parseInt(document.getElementById("setEmailTimeout").value, 10)
     };
-    spinner.classList.remove("d-none");
-    btn.disabled = true;
-    FMS.put(EMAIL_URL, payload).then(function () {
-      FMS.toast("Konfigurasi email berhasil disimpan.", true);
-      loadEmailSettings();
-    }).catch(function (err) {
-      FMS.toast(err.message || "Gagal menyimpan konfigurasi email.", false);
-    }).finally(function () {
-      spinner.classList.add("d-none");
-      btn.disabled = false;
+    FMS.confirm({
+      title: "Simpan Konfigurasi Email",
+      message: "Simpan perubahan konfigurasi email/SMTP?",
+      confirmLabel: "Ya, Simpan",
+      variant: "primary"
+    }).then(function (ok) {
+      if (!ok) return;
+      spinner.classList.remove("d-none");
+      btn.disabled = true;
+      FMS.put(EMAIL_URL, payload).then(function () {
+        FMS.toast("Konfigurasi email berhasil disimpan.", true);
+        loadEmailSettings();
+      }).catch(function (err) {
+        FMS.toast(err.message || "Gagal menyimpan konfigurasi email.", false);
+      }).finally(function () {
+        spinner.classList.add("d-none");
+        btn.disabled = false;
+      });
     });
   });
 
@@ -1666,9 +1692,6 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     labelInput.classList.remove("is-invalid");
 
-    spinner.classList.remove("d-none");
-    btn.disabled = true;
-
     const scopesRaw = document.getElementById("createApiScopes").value.trim() || "*";
     const scopes = scopesRaw === "*" ? "*" : scopesRaw.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
 
@@ -1680,25 +1703,35 @@ document.addEventListener("DOMContentLoaded", function () {
       ip_allowlist: document.getElementById("createApiAllowlist").value.trim() || null
     };
 
-    FMS.post(APIKEYS_URL, payload).then(function (body) {
-      spinner.classList.add("d-none");
-      btn.disabled = false;
-      modalCreateApiKey.hide();
+    FMS.confirm({
+      title: "Buat API Key",
+      message: "Buat API Key \"" + payload.label + "\"?",
+      confirmLabel: "Ya, Buat",
+      variant: "primary"
+    }).then(function (ok) {
+      if (!ok) return;
+      spinner.classList.remove("d-none");
+      btn.disabled = true;
+      FMS.post(APIKEYS_URL, payload).then(function (body) {
+        spinner.classList.add("d-none");
+        btn.disabled = false;
+        modalCreateApiKey.hide();
 
-      const data = (body && body.data !== undefined) ? body.data : (body || {});
-      const presentedKey = data.presented_key || "";
+        const data = (body && body.data !== undefined) ? body.data : (body || {});
+        const presentedKey = data.presented_key || "";
 
-      document.getElementById("displayNewApiKey").value = presentedKey;
-      document.getElementById("curlApiKeySnippet").textContent =
-        `curl -H "X-API-Key: ${presentedKey}" \\\n  ${ORIGIN}/api/v1/brand`;
+        document.getElementById("displayNewApiKey").value = presentedKey;
+        document.getElementById("curlApiKeySnippet").textContent =
+          `curl -H "X-API-Key: ${presentedKey}" \\\n  ${ORIGIN}/api/v1/brand`;
 
-      modalShowNewApiKey.show();
-      loadApiKeys();
-      loadOverview();
-    }).catch(function (err) {
-      spinner.classList.add("d-none");
-      btn.disabled = false;
-      FMS.toast(err.message || "Gagal membuat API Key.", false);
+        modalShowNewApiKey.show();
+        loadApiKeys();
+        loadOverview();
+      }).catch(function (err) {
+        spinner.classList.add("d-none");
+        btn.disabled = false;
+        FMS.toast(err.message || "Gagal membuat API Key.", false);
+      });
     });
   });
 
@@ -1707,9 +1740,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const spinner = document.getElementById("spinnerEditApi");
     const btn     = document.getElementById("btnSubmitEditApiKey");
     const keyId   = document.getElementById("editApiKeyId").value;
-
-    spinner.classList.remove("d-none");
-    btn.disabled = true;
 
     const scopesRaw = document.getElementById("editApiScopes").value.trim() || "*";
     const scopes = scopesRaw === "*" ? "*" : scopesRaw.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
@@ -1722,16 +1752,26 @@ document.addEventListener("DOMContentLoaded", function () {
       ip_allowlist: document.getElementById("editApiAllowlist").value.trim() || null
     };
 
-    FMS.put(APIKEYS_URL + "/" + encodeURIComponent(keyId), payload).then(function () {
-      spinner.classList.add("d-none");
-      btn.disabled = false;
-      modalEditApiKey.hide();
-      FMS.toast("API Key berhasil diperbarui.", true);
-      loadApiKeys();
-    }).catch(function (err) {
-      spinner.classList.add("d-none");
-      btn.disabled = false;
-      FMS.toast(err.message || "Gagal memperbarui API Key.", false);
+    FMS.confirm({
+      title: "Perbarui API Key",
+      message: "Simpan perubahan API Key \"" + payload.label + "\"?",
+      confirmLabel: "Ya, Simpan",
+      variant: "primary"
+    }).then(function (ok) {
+      if (!ok) return;
+      spinner.classList.remove("d-none");
+      btn.disabled = true;
+      FMS.put(APIKEYS_URL + "/" + encodeURIComponent(keyId), payload).then(function () {
+        spinner.classList.add("d-none");
+        btn.disabled = false;
+        modalEditApiKey.hide();
+        FMS.toast("API Key berhasil diperbarui.", true);
+        loadApiKeys();
+      }).catch(function (err) {
+        spinner.classList.add("d-none");
+        btn.disabled = false;
+        FMS.toast(err.message || "Gagal memperbarui API Key.", false);
+      });
     });
   });
 
@@ -1769,9 +1809,6 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     passwordInput.classList.remove("is-invalid");
 
-    spinner.classList.remove("d-none");
-    btn.disabled = true;
-
     const scopesRaw = document.getElementById("createBasicScopes").value.trim() || "*";
     const scopes = scopesRaw === "*" ? "*" : scopesRaw.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
 
@@ -1784,31 +1821,41 @@ document.addEventListener("DOMContentLoaded", function () {
       scopes:      scopes
     };
 
-    FMS.post(BASIC_URL, payload).then(function (body) {
-      spinner.classList.add("d-none");
-      btn.disabled = false;
-      modalCreateBasic.hide();
+    FMS.confirm({
+      title: "Buat Basic Client",
+      message: "Buat Basic Client \"" + payload.username + "\"?",
+      confirmLabel: "Ya, Buat",
+      variant: "primary"
+    }).then(function (ok) {
+      if (!ok) return;
+      spinner.classList.remove("d-none");
+      btn.disabled = true;
+      FMS.post(BASIC_URL, payload).then(function (body) {
+        spinner.classList.add("d-none");
+        btn.disabled = false;
+        modalCreateBasic.hide();
 
-      const data = (body && body.data !== undefined) ? body.data : (body || {});
-      const client = data.client || {};
-      const plainPw = data.plain_password || payload.password;
-      const uname = client.username || payload.username;
+        const data = (body && body.data !== undefined) ? body.data : (body || {});
+        const client = data.client || {};
+        const plainPw = data.plain_password || payload.password;
+        const uname = client.username || payload.username;
 
-      document.getElementById("displayBasicUsername").value = uname;
-      document.getElementById("displayBasicPassword").value = plainPw;
+        document.getElementById("displayBasicUsername").value = uname;
+        document.getElementById("displayBasicPassword").value = plainPw;
 
-      const b64 = btoa(uname + ":" + plainPw);
-      document.getElementById("basicAuthHeaderSnippet").textContent =
-        `Authorization: Basic ${b64}\n\n` +
-        `# cURL Contoh:\ncurl -u "${uname}:${plainPw}" \\\n  ${ORIGIN}/api/v1/brand`;
+        const b64 = btoa(uname + ":" + plainPw);
+        document.getElementById("basicAuthHeaderSnippet").textContent =
+          `Authorization: Basic ${b64}\n\n` +
+          `# cURL Contoh:\ncurl -u "${uname}:${plainPw}" \\\n  ${ORIGIN}/api/v1/brand`;
 
-      modalShowBasicPassword.show();
-      loadBasicClients();
-      loadOverview();
-    }).catch(function (err) {
-      spinner.classList.add("d-none");
-      btn.disabled = false;
-      FMS.toast(err.message || "Gagal membuat Basic Client.", false);
+        modalShowBasicPassword.show();
+        loadBasicClients();
+        loadOverview();
+      }).catch(function (err) {
+        spinner.classList.add("d-none");
+        btn.disabled = false;
+        FMS.toast(err.message || "Gagal membuat Basic Client.", false);
+      });
     });
   });
 
@@ -1817,9 +1864,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const spinner = document.getElementById("spinnerEditBasic");
     const btn     = document.getElementById("btnSubmitEditBasic");
     const username = document.getElementById("editBasicUsernameDisplay").value;
-
-    spinner.classList.remove("d-none");
-    btn.disabled = true;
 
     const scopesRaw = document.getElementById("editBasicScopes").value.trim() || "*";
     const scopes = scopesRaw === "*" ? "*" : scopesRaw.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
@@ -1831,16 +1875,26 @@ document.addEventListener("DOMContentLoaded", function () {
       scopes:      scopes
     };
 
-    FMS.put(BASIC_URL + "/" + encodeURIComponent(username), payload).then(function () {
-      spinner.classList.add("d-none");
-      btn.disabled = false;
-      modalEditBasic.hide();
-      FMS.toast("Basic Client berhasil diperbarui.", true);
-      loadBasicClients();
-    }).catch(function (err) {
-      spinner.classList.add("d-none");
-      btn.disabled = false;
-      FMS.toast(err.message || "Gagal memperbarui Basic Client.", false);
+    FMS.confirm({
+      title: "Perbarui Basic Client",
+      message: "Simpan perubahan Basic Client \"" + username + "\"?",
+      confirmLabel: "Ya, Simpan",
+      variant: "primary"
+    }).then(function (ok) {
+      if (!ok) return;
+      spinner.classList.remove("d-none");
+      btn.disabled = true;
+      FMS.put(BASIC_URL + "/" + encodeURIComponent(username), payload).then(function () {
+        spinner.classList.add("d-none");
+        btn.disabled = false;
+        modalEditBasic.hide();
+        FMS.toast("Basic Client berhasil diperbarui.", true);
+        loadBasicClients();
+      }).catch(function (err) {
+        spinner.classList.add("d-none");
+        btn.disabled = false;
+        FMS.toast(err.message || "Gagal memperbarui Basic Client.", false);
+      });
     });
   });
 
@@ -1857,31 +1911,39 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     document.getElementById("resetBasicNewPassword").classList.remove("is-invalid");
 
-    spinner.classList.remove("d-none");
-    btn.disabled = true;
+    FMS.confirm({
+      title: "Reset Password Basic Client",
+      message: "Reset password Basic Client \"" + username + "\"?",
+      description: "Integrasi yang memakai password lama akan berhenti bekerja.",
+      confirmLabel: "Ya, Reset",
+      variant: "warning"
+    }).then(function (ok) {
+      if (!ok) return;
+      spinner.classList.remove("d-none");
+      btn.disabled = true;
+      FMS.post(BASIC_URL + "/" + encodeURIComponent(username) + "/reset-password", { password: customPw }).then(function (body) {
+        spinner.classList.add("d-none");
+        btn.disabled = false;
+        modalResetBasicPassword.hide();
 
-    FMS.post(BASIC_URL + "/" + encodeURIComponent(username) + "/reset-password", { password: customPw }).then(function (body) {
-      spinner.classList.add("d-none");
-      btn.disabled = false;
-      modalResetBasicPassword.hide();
+        const data = (body && body.data !== undefined) ? body.data : (body || {});
+        const plainPw = data.plain_password || customPw;
 
-      const data = (body && body.data !== undefined) ? body.data : (body || {});
-      const plainPw = data.plain_password || customPw;
+        document.getElementById("displayBasicUsername").value = username;
+        document.getElementById("displayBasicPassword").value = plainPw;
 
-      document.getElementById("displayBasicUsername").value = username;
-      document.getElementById("displayBasicPassword").value = plainPw;
+        const b64 = btoa(username + ":" + plainPw);
+        document.getElementById("basicAuthHeaderSnippet").textContent =
+          `Authorization: Basic ${b64}\n\n` +
+          `# cURL Contoh:\ncurl -u "${username}:${plainPw}" \\\n  ${ORIGIN}/api/v1/brand`;
 
-      const b64 = btoa(username + ":" + plainPw);
-      document.getElementById("basicAuthHeaderSnippet").textContent =
-        `Authorization: Basic ${b64}\n\n` +
-        `# cURL Contoh:\ncurl -u "${username}:${plainPw}" \\\n  ${ORIGIN}/api/v1/brand`;
-
-      modalShowBasicPassword.show();
-      loadBasicClients();
-    }).catch(function (err) {
-      spinner.classList.add("d-none");
-      btn.disabled = false;
-      FMS.toast(err.message || "Gagal mereset password.", false);
+        modalShowBasicPassword.show();
+        loadBasicClients();
+      }).catch(function (err) {
+        spinner.classList.add("d-none");
+        btn.disabled = false;
+        FMS.toast(err.message || "Gagal mereset password.", false);
+      });
     });
   });
 
@@ -2081,6 +2143,31 @@ document.addEventListener("DOMContentLoaded", function () {
           opsLogErr(msg);
           FMS.toast(msg, false);
         }).finally(function () { btnOpsMig.disabled = false; });
+      }
+    });
+  });
+
+  var btnOpsCache = document.getElementById("btnOpsResetCache");
+  if (btnOpsCache) btnOpsCache.addEventListener("click", function () {
+    FMS.confirm({
+      title: "Reset Cache",
+      message: "Hapus semua cache sekarang?",
+      description: "Semua cache aplikasi dan isi folder writable/cache/ akan dihapus.",
+      confirmLabel: "Ya, Reset",
+      loadingLabel: "Mereset...",
+      variant: "danger",
+      action: function () {
+        btnOpsCache.disabled = true;
+        opsLog("spark cache:clear");
+        return FMS.post(OPSCACHE_URL, {}).then(function (body) {
+          var d = (body && body.data) || {};
+          FMS.toast(body.message || "Cache berhasil direset.", true);
+          opsLogOk("cache ok — handler " + (d.handler || "-") + ", " + (d.removed || 0) + " file dihapus.");
+        }).catch(function (err) {
+          var msg = "Reset cache gagal: " + (err && err.message ? err.message : err);
+          opsLogErr(msg);
+          FMS.toast(msg, false);
+        }).finally(function () { btnOpsCache.disabled = false; });
       }
     });
   });

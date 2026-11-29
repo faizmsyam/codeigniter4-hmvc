@@ -7,7 +7,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Operasi server-side dari panel Konfigurasi: generate keys + migrate.
+ * Operasi server-side dari panel Konfigurasi: generate keys + migrate + reset cache.
  * Khusus Super Administrator tanpa akses terminal.
  */
 final class FMSOpsConsoleService
@@ -99,6 +99,36 @@ final class FMSOpsConsoleService
         $last = end($history);
 
         return ['ok' => true, 'output' => is_array($last) ? (($last['version'] ?? '') . ' ' . ($last['class'] ?? '')) : 'migrate selesai'];
+    }
+
+    /** @return array{ok: bool, handler: string, removed: int} */
+    public function resetCache(): array
+    {
+        $handler = (string) config(\Config\Cache::class)->handler;
+
+        if (! cache()->clean()) {
+            throw new RuntimeException('Gagal membersihkan cache handler ' . $handler . '.');
+        }
+
+        $dir = WRITEPATH . 'cache/';
+        $removed = 0;
+
+        if (is_dir($dir)) {
+            helper('filesystem');
+
+            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS)) as $file) {
+                $name = $file->getFilename();
+                if ($file->isFile() && $name[0] !== '.' && preg_match('/^(index\.(html|htm|php)|web\.config)$/i', $name) !== 1) {
+                    $removed++;
+                }
+            }
+
+            if (! delete_files($dir, true, true)) {
+                throw new RuntimeException('Gagal menghapus isi folder ' . $dir);
+            }
+        }
+
+        return ['ok' => true, 'handler' => $handler, 'removed' => $removed];
     }
 
     /** @return array<string, array{exists: bool, size: int, mtime: int|null}> */

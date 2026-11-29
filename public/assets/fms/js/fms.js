@@ -906,6 +906,8 @@
       +     '</div>'
       +   '</div>'
       + '</div>';
+    var stacked = document.querySelector('.modal.show') !== null;
+    if (stacked) modal.style.zIndex = '1065';
     document.body.appendChild(modal);
 
     return new Promise(function (resolve) {
@@ -957,9 +959,14 @@
         done(false);
         bootstrapModal.dispose();
         modal.remove();
+        if (stacked && document.querySelector('.modal.show')) document.body.classList.add('modal-open');
       });
 
       bootstrapModal.show();
+      if (stacked) {
+        var backdrops = document.querySelectorAll('.modal-backdrop');
+        if (backdrops.length) backdrops[backdrops.length - 1].style.zIndex = '1060';
+      }
     });
   };
 

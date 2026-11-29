@@ -798,4 +798,24 @@ final class FMSSettingsApiController extends FMSApiController
             return $this->respondServerError('Gagal migrate: ' . $e->getMessage());
         }
     }
+
+    public function opsResetCache(): ResponseInterface
+    {
+        if ($guard = $this->guardSuperAdministrator()) {
+            return $guard;
+        }
+
+        $actorId = $this->currentActorId();
+
+        try {
+            $result = $this->opsService->resetCache();
+            $this->auditOps('ops.cache.reset', 'Reset cache handler=' . $result['handler'] . ' removed=' . $result['removed'], $actorId);
+
+            return $this->respondOk('Cache berhasil direset.', $result);
+        } catch (Throwable $e) {
+            $this->auditOps('ops.cache.reset', 'Gagal reset cache: ' . $e->getMessage(), $actorId, 500);
+
+            return $this->respondServerError('Gagal reset cache: ' . $e->getMessage());
+        }
+    }
 }

@@ -602,32 +602,40 @@ document.addEventListener('DOMContentLoaded', function() {
     /* Password hanya dikirim ketika membuat user baru. */
     if (uuid) delete payload.password;
 
-    const btnSave = document.getElementById(`userSaveBtn`);
-    const btnText = document.getElementById(`userSaveBtnText`);
-    const btnSpinner = document.getElementById(`userSaveBtnSpinner`);
-    btnSave.disabled = true;
-    btnText.textContent = `Menyimpan...`;
-    btnSpinner.classList.remove(`d-none`);
+    FMS.confirm({
+      title: uuid ? `Perbarui Pengguna` : `Simpan Pengguna`,
+      message: uuid ? `Simpan perubahan data pengguna?` : `Tambahkan pengguna baru?`,
+      confirmLabel: `Ya, Simpan`,
+      variant: `primary`
+    }).then(function(ok) {
+      if (!ok) return;
+      const btnSave = document.getElementById(`userSaveBtn`);
+      const btnText = document.getElementById(`userSaveBtnText`);
+      const btnSpinner = document.getElementById(`userSaveBtnSpinner`);
+      btnSave.disabled = true;
+      btnText.textContent = `Menyimpan...`;
+      btnSpinner.classList.remove(`d-none`);
 
-    const req = uuid
-      ? FMS.patch(`${BASE_URL}/${uuid}`, payload)
-      : FMS.post(BASE_URL, payload);
+      const req = uuid
+        ? FMS.patch(`${BASE_URL}/${uuid}`, payload)
+        : FMS.post(BASE_URL, payload);
 
-    req.then(function() {
-      userModal.hide();
-      FMS.toast(`Data pengguna berhasil disimpan.`, true);
-      loadUsers(currentPage);
-    }).catch(function(err) {
-      FMS.form.clearErrors(userForm);
-      if (err && err.errors && Object.keys(err.errors).length) {
-        FMS.form.errors(userForm, err.errors);
-      } else {
-        FMS.toast(err.message || `Gagal menyimpan pengguna.`, false);
-      }
-    }).finally(function() {
-      btnSave.disabled = false;
-      btnText.textContent = `Simpan`;
-      btnSpinner.classList.add(`d-none`);
+      req.then(function() {
+        userModal.hide();
+        FMS.toast(`Data pengguna berhasil disimpan.`, true);
+        loadUsers(currentPage);
+      }).catch(function(err) {
+        FMS.form.clearErrors(userForm);
+        if (err && err.errors && Object.keys(err.errors).length) {
+          FMS.form.errors(userForm, err.errors);
+        } else {
+          FMS.toast(err.message || `Gagal menyimpan pengguna.`, false);
+        }
+      }).finally(function() {
+        btnSave.disabled = false;
+        btnText.textContent = `Simpan`;
+        btnSpinner.classList.add(`d-none`);
+      });
     });
   });
 
@@ -674,12 +682,20 @@ document.addEventListener('DOMContentLoaded', function() {
       const newStatusVal = currentStatusVal === `active` ? `inactive` : `active`;
 
       toggleStatus.disabled = true;
-      FMS.patch(`${BASE_URL}/${uuid}/status`, { status: newStatusVal }).then(function() {
-        FMS.toast(`Status berhasil diubah.`, true);
-        loadUsers(currentPage);
-      }).catch(function(err) {
-        toggleStatus.checked = !toggleStatus.checked;
-        FMS.toast(err.message || `Gagal mengubah status.`, false);
+      FMS.confirm({
+        title: newStatusVal === `active` ? `Aktifkan Pengguna` : `Nonaktifkan Pengguna`,
+        message: newStatusVal === `active` ? `Aktifkan pengguna ini?` : `Nonaktifkan pengguna ini?`,
+        confirmLabel: newStatusVal === `active` ? `Aktifkan` : `Nonaktifkan`,
+        loadingLabel: `Memproses...`,
+        variant: newStatusVal === `active` ? `success` : `warning`,
+        action: function() {
+          return FMS.patch(`${BASE_URL}/${uuid}/status`, { status: newStatusVal }).then(function() {
+            FMS.toast(`Status berhasil diubah.`, true);
+            loadUsers(currentPage);
+          });
+        }
+      }).then(function(ok) {
+        if (!ok) toggleStatus.checked = currentStatusVal === `active`;
       }).finally(function() {
         toggleStatus.disabled = false;
       });
@@ -980,31 +996,40 @@ document.addEventListener('DOMContentLoaded', function() {
     e.preventDefault();
     const uuid = document.getElementById(`resetPasswordUserUuid`).value;
     const pwd = document.getElementById(`newPassword`).value;
+    const uname = document.getElementById(`resetPasswordUsername`).textContent;
     const btn = document.getElementById(`btnResetPasswordSubmit`);
 
-    btn.disabled = true;
-    FMS.patch(`${BASE_URL}/${uuid}/reset-password`, payload).then(function() {
-      resetPasswordModal.hide();
-      FMS.toast(`Password ${u.username} berhasil direset.`, true);
-    }).catch(function(err) {
-      const errBox = document.getElementById(`resetPasswordError`);
-      var detailLines = [];
-      if (err && err.errors && typeof err.errors === 'object') {
-        Object.keys(err.errors).forEach(function(field) {
-          var msgs = err.errors[field];
-          if (Array.isArray(msgs)) {
-            msgs.forEach(function(m) { detailLines.push(field + ': ' + m); });
-          } else {
-            detailLines.push(field + ': ' + msgs);
-          }
-        });
-      }
-      errBox.textContent = detailLines.length > 0
-        ? detailLines.join('\n')
-        : (err.message || `Gagal mereset password.`);
-      errBox.classList.remove(`d-none`);
-    }).finally(function() {
-      btn.disabled = false;
+    FMS.confirm({
+      title: `Reset Password`,
+      message: `Reset password ${uname}?`,
+      confirmLabel: `Ya, Reset`,
+      variant: `warning`
+    }).then(function(ok) {
+      if (!ok) return;
+      btn.disabled = true;
+      FMS.patch(`${BASE_URL}/${uuid}/reset-password`, { password: pwd }).then(function() {
+        userPasswordModal.hide();
+        FMS.toast(`Password ${uname} berhasil direset.`, true);
+      }).catch(function(err) {
+        const errBox = document.getElementById(`resetPasswordError`);
+        var detailLines = [];
+        if (err && err.errors && typeof err.errors === 'object') {
+          Object.keys(err.errors).forEach(function(field) {
+            var msgs = err.errors[field];
+            if (Array.isArray(msgs)) {
+              msgs.forEach(function(m) { detailLines.push(field + ': ' + m); });
+            } else {
+              detailLines.push(field + ': ' + msgs);
+            }
+          });
+        }
+        errBox.textContent = detailLines.length > 0
+          ? detailLines.join('\n')
+          : (err.message || `Gagal mereset password.`);
+        errBox.classList.remove(`d-none`);
+      }).finally(function() {
+        btn.disabled = false;
+      });
     });
   });
 
@@ -1026,25 +1051,34 @@ document.addEventListener('DOMContentLoaded', function() {
       return;
     }
 
-    btn.disabled = true;
-    btnText.textContent = `Memblokir...`;
-    spinner.classList.remove(`d-none`);
+    FMS.confirm({
+      title: `Blokir Pengguna`,
+      message: `Blokir pengguna ini?`,
+      description: `Pengguna tidak bisa login sampai dipulihkan.`,
+      confirmLabel: `Ya, Blokir`,
+      variant: `danger`
+    }).then(function(ok) {
+      if (!ok) return;
+      btn.disabled = true;
+      btnText.textContent = `Memblokir...`;
+      spinner.classList.remove(`d-none`);
 
-    FMS.post(`${BASE_URL}/${uuid}/block`, { blocked_reason: reason }).then(function() {
-      userBlockModal.hide();
-      FMS.toast(`Pengguna berhasil diblokir.`, true);
-      loadUsers(currentPage);
-    }).catch(function(err) {
-      let message = err.message || `Gagal memblokir pengguna.`;
-      if (err && err.errors && err.errors.blocked_reason) {
-        message = [].concat(err.errors.blocked_reason).join(` `);
-      }
-      errBox.textContent = message;
-      errBox.classList.remove(`d-none`);
-    }).finally(function() {
-      btn.disabled = false;
-      btnText.textContent = `Blokir`;
-      spinner.classList.add(`d-none`);
+      FMS.post(`${BASE_URL}/${uuid}/block`, { blocked_reason: reason }).then(function() {
+        userBlockModal.hide();
+        FMS.toast(`Pengguna berhasil diblokir.`, true);
+        loadUsers(currentPage);
+      }).catch(function(err) {
+        let message = err.message || `Gagal memblokir pengguna.`;
+        if (err && err.errors && err.errors.blocked_reason) {
+          message = [].concat(err.errors.blocked_reason).join(` `);
+        }
+        errBox.textContent = message;
+        errBox.classList.remove(`d-none`);
+      }).finally(function() {
+        btn.disabled = false;
+        btnText.textContent = `Blokir`;
+        spinner.classList.add(`d-none`);
+      });
     });
   });
 
@@ -1060,22 +1094,30 @@ document.addEventListener('DOMContentLoaded', function() {
     const btnText  = document.getElementById(`userGroupsBtnText`);
     const spinner  = document.getElementById(`userGroupsBtnSpinner`);
 
-    btn.disabled = true;
-    btnText.textContent = `Menyimpan...`;
-    spinner.classList.remove(`d-none`);
+    FMS.confirm({
+      title: `Simpan Kelompok`,
+      message: `Simpan kelompok pengguna ini?`,
+      confirmLabel: `Ya, Simpan`,
+      variant: `primary`
+    }).then(function(ok) {
+      if (!ok) return;
+      btn.disabled = true;
+      btnText.textContent = `Menyimpan...`;
+      spinner.classList.remove(`d-none`);
 
-    FMS.put(`${BASE_URL}/${uuid}/groups`, { group_ids: checked }).then(function() {
-      userGroupsModal.hide();
-      FMS.toast(`Kelompok pengguna berhasil disimpan.`, true);
-      loadUsers(currentPage);
-    }).catch(function(err) {
-      const errBox = document.getElementById(`userGroupsError`);
-      errBox.textContent = err.message || `Gagal menyimpan kelompok.`;
-      errBox.classList.remove(`d-none`);
-    }).finally(function() {
-      btn.disabled = false;
-      btnText.textContent = `Simpan Kelompok`;
-      spinner.classList.add(`d-none`);
+      FMS.put(`${BASE_URL}/${uuid}/groups`, { group_ids: checked }).then(function() {
+        userGroupsModal.hide();
+        FMS.toast(`Kelompok pengguna berhasil disimpan.`, true);
+        loadUsers(currentPage);
+      }).catch(function(err) {
+        const errBox = document.getElementById(`userGroupsError`);
+        errBox.textContent = err.message || `Gagal menyimpan kelompok.`;
+        errBox.classList.remove(`d-none`);
+      }).finally(function() {
+        btn.disabled = false;
+        btnText.textContent = `Simpan Kelompok`;
+        spinner.classList.add(`d-none`);
+      });
     });
   });
 
@@ -1088,14 +1130,23 @@ document.addEventListener('DOMContentLoaded', function() {
     const sessionUuid = button.dataset.sessionUuid;
     if (!uuid || !sessionUuid) return;
 
-    button.disabled = true;
-    FMS.del(`${BASE_URL}/${uuid}/sessions`, { session_uuid: sessionUuid }).then(function() {
-      userSessionsModal.hide();
-      FMS.toast(`Sesi perangkat berhasil dicabut.`, true);
-      loadUsers(currentPage);
-    }).catch(function(err) {
-      FMS.toast(err.message || `Gagal mencabut sesi perangkat.`, false);
-      button.disabled = false;
+    FMS.confirm({
+      title: `Cabut Sesi`,
+      message: `Cabut sesi perangkat ini?`,
+      confirmLabel: `Cabut`,
+      loadingLabel: `Mencabut...`,
+      variant: `danger`,
+      action: function() {
+        button.disabled = true;
+        return FMS.del(`${BASE_URL}/${uuid}/sessions`, { session_uuid: sessionUuid }).then(function() {
+          userSessionsModal.hide();
+          FMS.toast(`Sesi perangkat berhasil dicabut.`, true);
+          loadUsers(currentPage);
+        }).catch(function(err) {
+          button.disabled = false;
+          throw err;
+        });
+      }
     });
   });
 
@@ -1105,14 +1156,21 @@ document.addEventListener('DOMContentLoaded', function() {
     btnRevokeAll.addEventListener(`click`, function() {
       const uuid = document.getElementById(`userSessionsUuid`).value;
       if (!uuid) return;
-      btnRevokeAll.disabled = true;
-      FMS.del(`${BASE_URL}/${uuid}/sessions`).then(function() {
-        FMS.toast(`Semua sesi berhasil dicabut.`, true);
-        userSessionsModal.hide();
-        loadUsers(currentPage);
-      }).catch(function(err) {
-        FMS.toast(err.message || `Gagal mencabut sesi.`, false);
-      }).finally(function() { btnRevokeAll.disabled = false; });
+      FMS.confirm({
+        title: `Cabut Semua Sesi`,
+        message: `Cabut semua sesi pengguna ini?`,
+        confirmLabel: `Cabut Semua`,
+        loadingLabel: `Mencabut...`,
+        variant: `danger`,
+        action: function() {
+          btnRevokeAll.disabled = true;
+          return FMS.del(`${BASE_URL}/${uuid}/sessions`).then(function() {
+            FMS.toast(`Semua sesi berhasil dicabut.`, true);
+            userSessionsModal.hide();
+            loadUsers(currentPage);
+          }).finally(function() { btnRevokeAll.disabled = false; });
+        }
+      });
     });
   }
 

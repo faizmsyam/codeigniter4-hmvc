@@ -499,21 +499,39 @@ $can = static fn(string $permission): bool => in_array('*', $permissions, true) 
       var menuId = document.getElementById('actionMenuId').value;
       if (!name) return FMS.toast('Nama tombol harus diisi', 'warning');
 
-      FMS.post(BASE_URL + '/' + menuId + '/actions', {
-        action_name: name,
-        description: desc
-      }).then(function(res) {
-        document.getElementById('actionName').value = '';
-        document.getElementById('actionDescription').value = '';
-        loadMenuActions(menuId);
-        FMS.toast('Hak tombol berhasil ditambahkan', 'success');
+      FMS.confirm({
+        title: 'Simpan Hak Tombol',
+        message: 'Tambahkan hak tombol "' + name + '"?',
+        confirmLabel: 'Ya, Simpan',
+        variant: 'primary'
+      }).then(function(ok) {
+        if (!ok) return;
+        FMS.post(BASE_URL + '/' + menuId + '/actions', {
+          action_name: name,
+          description: desc
+        }).then(function(res) {
+          document.getElementById('actionName').value = '';
+          document.getElementById('actionDescription').value = '';
+          loadMenuActions(menuId);
+          FMS.toast('Hak tombol berhasil ditambahkan', 'success');
+        });
       });
     }
 
     function deleteMenuAction(id) {
-      FMS.del(BASE_URL + '/' + document.getElementById('actionMenuId').value + '/actions/' + id).then(function(res) {
-        loadMenuActions(document.getElementById('actionMenuId').value);
-        FMS.toast('Hak tombol berhasil dihapus', 'success');
+      var menuId = document.getElementById('actionMenuId').value;
+      FMS.confirm({
+        title: 'Hapus Hak Tombol',
+        message: 'Hapus hak tombol ini?',
+        confirmLabel: 'Hapus',
+        loadingLabel: 'Menghapus...',
+        variant: 'danger',
+        action: function() {
+          return FMS.del(BASE_URL + '/' + menuId + '/actions/' + id).then(function(res) {
+            loadMenuActions(menuId);
+            FMS.toast('Hak tombol berhasil dihapus', 'success');
+          });
+        }
       });
     }
 
@@ -804,13 +822,22 @@ $can = static fn(string $permission): bool => in_array('*', $permissions, true) 
         };
       });
 
-      FMS.patch(BASE_URL + '/reorder', {
-        ordering: orderingPayload
-      }).then(function(res) {
-        FMS.toast('Urutan menu berhasil disimpan', 'success');
-        loadData();
-      }).catch(function(err) {
-        FMS.toast((err && err.message) ? err.message : 'Gagal menyimpan urutan menu', 'danger');
+      FMS.confirm({
+        title: 'Ubah Urutan Menu',
+        message: direction === 'up' ? 'Pindahkan menu ke atas?' : 'Pindahkan menu ke bawah?',
+        confirmLabel: 'Ya, Simpan',
+        loadingLabel: 'Menyimpan...',
+        variant: 'primary',
+        action: function() {
+          return FMS.patch(BASE_URL + '/reorder', {
+            ordering: orderingPayload
+          }).then(function(res) {
+            FMS.toast('Urutan menu berhasil disimpan', 'success');
+            loadData();
+          }).catch(function(err) {
+            FMS.toast((err && err.message) ? err.message : 'Gagal menyimpan urutan menu', 'danger');
+          });
+        }
       });
     }
 
@@ -866,13 +893,25 @@ $can = static fn(string $permission): bool => in_array('*', $permissions, true) 
 
       document.querySelectorAll('.menu-position-input').forEach(function(el) {
         el.onchange = function() {
-          var id = this.getAttribute('data-id');
-          var nextPos = Number(this.value);
-          FMS.patch(BASE_URL + '/' + id, {
-            position: nextPos
-          }).then(function(res) {
-            FMS.toast('Posisi diperbarui', 'success');
-            loadData();
+          var input = this;
+          var id = input.getAttribute('data-id');
+          var nextPos = Number(input.value);
+          FMS.confirm({
+            title: 'Ubah Posisi Menu',
+            message: 'Simpan posisi menu menjadi ' + nextPos + '?',
+            confirmLabel: 'Ya, Simpan',
+            loadingLabel: 'Menyimpan...',
+            variant: 'primary',
+            action: function() {
+              return FMS.patch(BASE_URL + '/' + id, {
+                position: nextPos
+              }).then(function(res) {
+                FMS.toast('Posisi diperbarui', 'success');
+                loadData();
+              });
+            }
+          }).then(function(ok) {
+            if (!ok) input.value = input.defaultValue;
           });
         };
       });
@@ -957,7 +996,6 @@ $can = static fn(string $permission): bool => in_array('*', $permissions, true) 
     menuForm.onsubmit = function(e) {
       e.preventDefault();
       clearFieldErrors();
-      setSaveLoading(true);
 
       var isEdit = Boolean(value('menuId'));
       var url = isEdit ? (BASE_URL + '/' + value('menuId')) : BASE_URL;
@@ -972,20 +1010,29 @@ $can = static fn(string $permission): bool => in_array('*', $permissions, true) 
         target_blank: checked('menuBlank') ? 1 : 0
       };
 
-      var request = isEdit ? FMS.patch(url, payload) : FMS.post(url, payload);
-      request.then(function(res) {
-        setSaveLoading(false);
-        menuModal.hide();
-        FMS.toast(isEdit ? 'Menu berhasil diperbarui' : 'Menu berhasil ditambahkan', 'success');
-        loadData();
-      }).catch(function(err) {
-        setSaveLoading(false);
-        if (err && err.errors && Object.keys(err.errors).length > 0) {
-          showValidationErrors(err.errors);
-        } else {
-          menuFormError.textContent = (err && err.message) ? err.message : 'Gagal menyimpan menu';
-          menuFormError.classList.remove('d-none');
-        }
+      FMS.confirm({
+        title: isEdit ? 'Perbarui Menu' : 'Simpan Menu',
+        message: isEdit ? 'Simpan perubahan menu "' + payload.name + '"?' : 'Tambahkan menu "' + payload.name + '"?',
+        confirmLabel: 'Ya, Simpan',
+        variant: 'primary'
+      }).then(function(ok) {
+        if (!ok) return;
+        setSaveLoading(true);
+        var request = isEdit ? FMS.patch(url, payload) : FMS.post(url, payload);
+        request.then(function(res) {
+          setSaveLoading(false);
+          menuModal.hide();
+          FMS.toast(isEdit ? 'Menu berhasil diperbarui' : 'Menu berhasil ditambahkan', 'success');
+          loadData();
+        }).catch(function(err) {
+          setSaveLoading(false);
+          if (err && err.errors && Object.keys(err.errors).length > 0) {
+            showValidationErrors(err.errors);
+          } else {
+            menuFormError.textContent = (err && err.message) ? err.message : 'Gagal menyimpan menu';
+            menuFormError.classList.remove('d-none');
+          }
+        });
       });
     };
 

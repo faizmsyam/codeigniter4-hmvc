@@ -398,33 +398,42 @@ document.addEventListener('DOMContentLoaded', function () {
     const saveBtn = document.getElementById('brandSaveBtn');
     const saveIcon = document.getElementById('brandSaveIcon');
     const saveText = document.getElementById('brandSaveText');
-    if (spinner) spinner.classList.remove('d-none');
-    if (saveIcon) saveIcon.classList.add('d-none');
-    if (saveText) saveText.textContent = 'Menyimpan...';
-    if (saveBtn) saveBtn.disabled = true;
 
-    /* Brand JSON murni: gambar diunggah dulu, lalu object_key masuk payload. */
-    uploadSelectedImages().then(function (uploadedPaths) {
-      return FMS.ajax({
-        url: UPDATE_URL,
-        method: 'POST',
-        contentType: 'application/json',
-        data: Object.assign(formPayload(), uploadedPaths)
+    FMS.confirm({
+      title: 'Simpan Brand',
+      message: 'Simpan perubahan data brand?',
+      confirmLabel: 'Ya, Simpan',
+      variant: 'primary'
+    }).then(function (ok) {
+      if (!ok) return;
+      if (spinner) spinner.classList.remove('d-none');
+      if (saveIcon) saveIcon.classList.add('d-none');
+      if (saveText) saveText.textContent = 'Menyimpan...';
+      if (saveBtn) saveBtn.disabled = true;
+
+      /* Brand JSON murni: gambar diunggah dulu, lalu object_key masuk payload. */
+      uploadSelectedImages().then(function (uploadedPaths) {
+        return FMS.ajax({
+          url: UPDATE_URL,
+          method: 'POST',
+          contentType: 'application/json',
+          data: Object.assign(formPayload(), uploadedPaths)
+        });
+      }).then(function (data) {
+        const payload = payloadData({ data: data }) || data || {};
+        if (payload.brand) fillForm(payload.brand);
+        showMessage('Data brand berhasil disimpan.', false);
+        FMS.toast('Data brand berhasil disimpan.', true);
+      }).catch(function (error) {
+        showMessage(error.message || 'Gagal menyimpan brand.', true);
+        showFieldErrors(error.errors || {});
+        FMS.toast(error.message || 'Gagal menyimpan brand.', false);
+      }).finally(function () {
+        if (spinner) spinner.classList.add('d-none');
+        if (saveIcon) saveIcon.classList.remove('d-none');
+        if (saveText) saveText.textContent = 'Simpan Brand';
+        if (saveBtn) saveBtn.disabled = false;
       });
-    }).then(function (data) {
-      const payload = payloadData({ data: data }) || data || {};
-      if (payload.brand) fillForm(payload.brand);
-      showMessage('Data brand berhasil disimpan.', false);
-      FMS.toast('Data brand berhasil disimpan.', true);
-    }).catch(function (error) {
-      showMessage(error.message || 'Gagal menyimpan brand.', true);
-      showFieldErrors(error.errors || {});
-      FMS.toast(error.message || 'Gagal menyimpan brand.', false);
-    }).finally(function () {
-      if (spinner) spinner.classList.add('d-none');
-      if (saveIcon) saveIcon.classList.remove('d-none');
-      if (saveText) saveText.textContent = 'Simpan Brand';
-      if (saveBtn) saveBtn.disabled = false;
     });
   });
 

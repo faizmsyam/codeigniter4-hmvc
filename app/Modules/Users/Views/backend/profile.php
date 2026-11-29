@@ -550,7 +550,6 @@ document.addEventListener('DOMContentLoaded', function() {
     profileForm.addEventListener(`submit`, function(e) {
       e.preventDefault();
       const btn = document.getElementById(`btnSaveProfile`);
-      if (btn) btn.disabled = true;
 
       const profilePayload = {
         email: String(document.getElementById(`prof_email`).value || ``).trim(),
@@ -562,18 +561,27 @@ document.addEventListener('DOMContentLoaded', function() {
         delete profilePayload.email;
       }
 
-      FMS.ajax({
-        url: updateUrl,
-        method: `PATCH`,
-        data: profilePayload
-      })
-      .then(function(res) {
-        if (btn) btn.disabled = false;
-        FMS.toast(res.message || `Profil berhasil diperbarui.`, true);
-      })
-      .catch(function(err) {
-        if (btn) btn.disabled = false;
-        FMS.toast(err.message || `Gagal menyimpan profil.`, false);
+      FMS.confirm({
+        title: `Simpan Profil`,
+        message: `Simpan perubahan profil?`,
+        confirmLabel: `Ya, Simpan`,
+        variant: `primary`
+      }).then(function(ok) {
+        if (!ok) return;
+        if (btn) btn.disabled = true;
+        FMS.ajax({
+          url: updateUrl,
+          method: `PATCH`,
+          data: profilePayload
+        })
+        .then(function(res) {
+          if (btn) btn.disabled = false;
+          FMS.toast(res.message || `Profil berhasil diperbarui.`, true);
+        })
+        .catch(function(err) {
+          if (btn) btn.disabled = false;
+          FMS.toast(err.message || `Gagal menyimpan profil.`, false);
+        });
       });
     });
   }
@@ -584,7 +592,6 @@ document.addEventListener('DOMContentLoaded', function() {
     changePasswordForm.addEventListener(`submit`, function(e) {
       e.preventDefault();
       const btn = document.getElementById(`btnChangePassword`);
-      if (btn) btn.disabled = true;
 
       const passwordPayload = {
         current_password: String(document.getElementById(`current_password`).value || ``),
@@ -592,19 +599,28 @@ document.addEventListener('DOMContentLoaded', function() {
         confirm_password: String(document.getElementById(`confirm_password`).value || ``)
       };
 
-      FMS.ajax({
-        url: changePasswordUrl,
-        method: `POST`,
-        data: passwordPayload
-      })
-      .then(function(res) {
-        if (btn) btn.disabled = false;
-        changePasswordForm.reset();
-        FMS.toast(res.message || `Kata sandi berhasil diperbarui.`, true);
-      })
-      .catch(function(err) {
-        if (btn) btn.disabled = false;
-        FMS.toast(err.message || `Gagal memperbarui kata sandi.`, false);
+      FMS.confirm({
+        title: `Ganti Kata Sandi`,
+        message: `Perbarui kata sandi akun Anda?`,
+        confirmLabel: `Ya, Perbarui`,
+        variant: `warning`
+      }).then(function(ok) {
+        if (!ok) return;
+        if (btn) btn.disabled = true;
+        FMS.ajax({
+          url: changePasswordUrl,
+          method: `POST`,
+          data: passwordPayload
+        })
+        .then(function(res) {
+          if (btn) btn.disabled = false;
+          changePasswordForm.reset();
+          FMS.toast(res.message || `Kata sandi berhasil diperbarui.`, true);
+        })
+        .catch(function(err) {
+          if (btn) btn.disabled = false;
+          FMS.toast(err.message || `Gagal memperbarui kata sandi.`, false);
+        });
       });
     });
   }
@@ -662,20 +678,29 @@ document.addEventListener('DOMContentLoaded', function() {
 
       const fd = new FormData();
       fd.append(`avatar`, file);
+      const input = this;
 
-      FMS.ajax({
-        url: avatarUrl,
-        method: `POST`,
-        data: fd
-      })
-      .then(function(res) {
-        FMS.toast(res.message || `Avatar berhasil diperbarui.`, true);
-        setTimeout(function() {
-          window.location.reload();
-        }, 700);
-      })
-      .catch(function(err) {
-        FMS.toast(err.message || `Gagal memperbarui avatar.`, false);
+      FMS.confirm({
+        title: `Ganti Avatar`,
+        message: `Simpan "${file.name}" sebagai avatar?`,
+        confirmLabel: `Ya, Simpan`,
+        loadingLabel: `Mengunggah...`,
+        variant: `primary`,
+        action: function() {
+          return FMS.ajax({
+            url: avatarUrl,
+            method: `POST`,
+            data: fd
+          })
+          .then(function(res) {
+            FMS.toast(res.message || `Avatar berhasil diperbarui.`, true);
+            setTimeout(function() {
+              window.location.reload();
+            }, 700);
+          });
+        }
+      }).then(function(ok) {
+        if (!ok) input.value = ``;
       });
     });
   }

@@ -317,23 +317,31 @@
           effect: 'allow'
         };
       });
-      saveButton.disabled = true;
-      var originalSaveHtml = saveButton.innerHTML;
-      saveButton.innerHTML = '<span class="spinner-border spinner-border-sm label-btn-icon me-2"></span>Menyimpan...';
-      FMS.put(BASE_URL + '/groups/' + groupHash + '/permissions', {
-          permissions: mappings
-        })
-        .then(function() {
-          FMS.toast('Privileges berhasil disimpan.', true);
-          return loadGroupPermissions();
-        })
-        .catch(function(error) {
-          FMS.toast(error.message, false);
-        })
-        .then(function() {
-          saveButton.disabled = false;
-          saveButton.innerHTML = originalSaveHtml;
-        });
+      FMS.confirm({
+        title: 'Simpan Privileges',
+        message: 'Simpan perubahan hak akses group ini?',
+        confirmLabel: 'Ya, Simpan',
+        variant: 'primary'
+      }).then(function(ok) {
+        if (!ok) return;
+        saveButton.disabled = true;
+        var originalSaveHtml = saveButton.innerHTML;
+        saveButton.innerHTML = '<span class="spinner-border spinner-border-sm label-btn-icon me-2"></span>Menyimpan...';
+        FMS.put(BASE_URL + '/groups/' + groupHash + '/permissions', {
+            permissions: mappings
+          })
+          .then(function() {
+            FMS.toast('Privileges berhasil disimpan.', true);
+            return loadGroupPermissions();
+          })
+          .catch(function(error) {
+            FMS.toast(error.message, false);
+          })
+          .then(function() {
+            saveButton.disabled = false;
+            saveButton.innerHTML = originalSaveHtml;
+          });
+      });
     });
 
     loadOverview();
