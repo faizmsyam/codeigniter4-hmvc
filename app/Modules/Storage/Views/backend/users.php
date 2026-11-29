@@ -69,13 +69,13 @@
       </div>
       <div class="modal-body">
         <form id="fmsStorageUserForm">
-          <div class="mb-3"><label class="form-label" for="fmsStorageUserUsername">Username</label><input class="form-control" id="fmsStorageUserUsername" name="username" required></div>
-          <div class="mb-3"><label class="form-label" for="fmsStorageUserFullName">Nama</label><input class="form-control" id="fmsStorageUserFullName" name="full_name"></div>
-          <div class="mb-3"><label class="form-label" for="fmsStorageUserEmail">Email</label><input class="form-control" id="fmsStorageUserEmail" name="email" type="email"></div>
+          <div class="mb-3"><label class="form-label" for="fmsStorageUserUsername">Username</label><input class="form-control" id="fmsStorageUserUsername" name="username" placeholder="contoh: uploader01" required></div>
+          <div class="mb-3"><label class="form-label" for="fmsStorageUserFullName">Nama</label><input class="form-control" id="fmsStorageUserFullName" name="full_name" placeholder="Nama lengkap"></div>
+          <div class="mb-3"><label class="form-label" for="fmsStorageUserEmail">Email</label><input class="form-control" id="fmsStorageUserEmail" name="email" type="email" placeholder="nama@domain.com"></div>
           <div class="mb-3"><label class="form-label" for="fmsStorageUserPassword">Password</label>
             <div class="input-group">
-              <input class="form-control" id="fmsStorageUserPassword" name="password" type="password" autocomplete="new-password">
-              <button class="btn btn-outline-secondary" type="button" data-fms-password-toggle="fmsStorageUserPassword" aria-label="Tampilkan password" title="Tampilkan password"><i class="ph-duotone ph-eye"></i></button>
+              <input class="form-control" id="fmsStorageUserPassword" name="password" type="password" autocomplete="new-password" placeholder="Minimal 12 karakter">
+              <button class="btn btn-outline-light" type="button" data-fms-password-toggle="fmsStorageUserPassword" aria-label="Tampilkan password" title="Tampilkan password"><i class="ph-duotone ph-eye"></i></button>
             </div>
             <small class="text-muted">Minimal 12 karakter</small>
           </div>

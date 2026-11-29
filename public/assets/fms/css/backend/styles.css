@@ -44,3 +44,132 @@
     display: none;
   }
 }
+
+/* Filter bar: input-group bericon. Lebar tetap 8rem memotong teks saat kolom
+   sempit, jadi per-page mengisi kolom sendiri dengan batas minimum 8rem. */
+.fms-filter-per-page {
+  width: auto;
+  min-width: 8rem;
+  max-width: 100%;
+}
+
+.card-header .input-group > .input-group-text {
+  background-color: var(--form-control-bg);
+}
+/* FMS.select (Choices.js): select di dalam input-group mengisi sisa lebar
+   dan mengikuti radius/tinggi form-control Bootstrap. */
+.input-group > .choices {
+  flex: 1 1 auto;
+  width: 1%;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.input-group > .choices .choices__inner {
+  min-height: 38px;
+  padding: 0.375rem 0.75rem;
+  border-radius: 0 0.375rem 0.375rem 0;
+  border-left: 0;
+  background-color: var(--form-control-bg, #fff);
+  border-color: var(--input-border, #dee2e6);
+}
+
+.input-group > .choices .choices__list--single {
+  padding: 0;
+}
+
+.input-group > .choices .choices__list--single .choices__item {
+  line-height: 1.5;
+}
+
+.input-group > .choices[data-type*="select-one"]::after {
+  border-color: transparent transparent #8b93a1 transparent;
+}
+
+/* Modal: select Choices mengikuti tinggi form-select Bootstrap. */
+.modal .choices .choices__inner {
+  min-height: 38px;
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.375rem;
+  background-color: var(--form-control-bg, #fff);
+  border-color: var(--input-border, #dee2e6);
+}
+
+.modal .choices .choices__list--multiple .choices__item {
+  margin-bottom: 0.125rem;
+}
+
+/* Status invalid: !important karena styles.css menimpa border .choices__inner. */
+.choices:has(select.is-invalid) .choices__inner,
+.modal .choices:has(select.is-invalid) .choices__inner,
+.choices:has(select[aria-invalid="true"]) .choices__inner,
+.choices.is-invalid .choices__inner {
+  border-color: rgb(var(--danger-rgb, 220, 53, 69)) !important;
+  background-color: rgba(var(--danger-rgb, 220, 53, 69), 0.05) !important;
+}
+
+.choices:has(select.is-invalid) .choices__inner:focus,
+.choices:has(select.is-invalid.is-open) .choices__inner,
+.choices:has(select.is-invalid.is-focused) .choices__inner,
+.choices.is-invalid .choices__inner:focus,
+.choices.is-invalid.is-open .choices__inner,
+.choices.is-invalid.is-focused .choices__inner {
+  border-color: rgb(var(--danger-rgb, 220, 53, 69)) !important;
+  box-shadow: 0 0 0 0.25rem rgba(var(--danger-rgb, 220, 53, 69), 0.25);
+}
+
+/* <select> dipindah ke dalam .choices sehingga .invalid-feedback bukan
+   sibling langsung; tampilkan feedback lewat :has(). */
+.choices:has(select.is-invalid) ~ .invalid-feedback,
+.choices:has(select[aria-invalid="true"]) ~ .invalid-feedback,
+.choices.is-invalid ~ .invalid-feedback {
+  display: block;
+}
+
+/* Dropdown Choices harus tampil di atas konten sesudah filter yang punya
+   position: relative (mis. tabel/kartu). */
+.fms-filter {
+  position: relative;
+  z-index: 20;
+}
+
+[data-theme-mode=dark] .fms-filter .choices__list--dropdown {
+  background-color: var(--custom-white);
+}
+
+/* Filter bar responsif berbasis grid Bootstrap. Kartu filter memakai
+   .fms-filter-bar + .row g-2 agar tiap kontrol punya kolom sendiri dan
+   menumpuk rapi di layar kecil. */
+/* .card-header memakai display:flex, jadi .row di dalamnya menyusut ke lebar
+   konten. Paksa selebar kartu agar kolom grid Bootstrap tidak tertekan. */
+.fms-filter-bar > .row,
+.fms-filter-bar .row {
+  width: 100%;
+}
+
+.fms-filter-bar .row > [class*="col-"] {
+  min-width: 0;
+}
+
+.fms-filter-bar .input-group {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.fms-filter-bar .input-group > .form-control,
+.fms-filter-bar .input-group > .form-select {
+  min-width: 0;
+}
+
+/* Wadah select2/choices di dalam kolom sempit tetap bisa menyusut. */
+.fms-filter-bar .input-group > .fms-select2-container,
+.fms-filter-bar .input-group > .choices {
+  min-width: 0;
+}
+
+@media (max-width: 575.98px) {
+  .fms-filter-bar .row > [class*="col-"] {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+}

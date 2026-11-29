@@ -26,7 +26,7 @@ $can = static fn (string $permission): bool => in_array('*', $permissions, true)
           <div class="row g-3">
             <div class="col-md-6">
               <label class="form-label" for="brandName">Nama Brand <span class="text-danger">*</span></label>
-              <input type="text" class="form-control" id="brandName" name="name" maxlength="100" autocomplete="organization" required>
+              <input type="text" class="form-control" id="brandName" name="name" maxlength="100" autocomplete="organization" placeholder="Contoh: FMS Indonesia" required>
               <div class="invalid-feedback" id="brandNameError">Nama brand wajib diisi.</div>
             </div>
             <div class="col-md-6">
@@ -46,12 +46,12 @@ $can = static fn (string $permission): bool => in_array('*', $permissions, true)
           <div class="row g-3">
             <div class="col-md-6">
               <label class="form-label" for="brandEmail">Email</label>
-              <input type="email" class="form-control" id="brandEmail" name="email" maxlength="190" autocomplete="email">
+              <input type="email" class="form-control" id="brandEmail" name="email" maxlength="190" autocomplete="email" placeholder="info@domain.com">
               <div class="invalid-feedback" id="brandEmailError">Email brand tidak valid.</div>
             </div>
             <div class="col-md-6">
               <label class="form-label" for="brandPhone">Telepon</label>
-              <input type="text" class="form-control" id="brandPhone" name="phone" maxlength="40" autocomplete="tel">
+              <input type="text" class="form-control" id="brandPhone" name="phone" maxlength="40" autocomplete="tel" placeholder="Contoh: 0211234567">
               <div class="invalid-feedback" id="brandPhoneError">Nomor telepon brand tidak valid.</div>
             </div>
             <div class="col-md-6">
@@ -66,7 +66,7 @@ $can = static fn (string $permission): bool => in_array('*', $permissions, true)
             </div>
             <div class="col-12">
               <label class="form-label" for="brandAddress">Alamat</label>
-              <textarea class="form-control" id="brandAddress" name="address" rows="3" maxlength="1000"></textarea>
+              <textarea class="form-control" id="brandAddress" name="address" rows="3" maxlength="1000" placeholder="Alamat lengkap kantor"></textarea>
               <div class="invalid-feedback" id="brandAddressError"></div>
             </div>
           </div>

@@ -1146,6 +1146,168 @@
     return node;
   };
 
+  /* Validasi klien seragam: pesan di .invalid-feedback, fokus ke field invalid
+   * pertama. Select yang dibungkus FMSSelect2/Choices disembunyikan widget,
+   * jadi fokus diarahkan ke widget-nya, bukan ke elemen asli. */
+  var textFieldTypes = ['text', 'search', 'email', 'url', 'tel', 'password', 'number', 'date', 'datetime-local', 'time', 'month', 'week'];
+
+  function isFormField(node) {
+    return Boolean(node && (node.tagName === 'INPUT' || node.tagName === 'SELECT' || node.tagName === 'TEXTAREA'));
+  }
+
+  /* Field di panel tersembunyi (tab/collapse/d-none) tidak bisa diperbaiki
+   * pengguna; elemen asli select ber-widget dinilai dari widget-nya. */
+  function isFieldVisible(field) {
+    var probe = fieldWidget(field) || field;
+    if (field.type === 'hidden') return false;
+    return probe.getClientRects().length > 0;
+  }
+
+  function fieldValidationMessage(field) {
+    if (!isFieldVisible(field)) return '';
+    if (field.tagName === 'SELECT' && field.dataset.fmsRequired === '1' && !field.disabled) {
+      return choicesIsEmpty(field) ? 'Wajib dipilih.' : '';
+    }
+    if (!field.willValidate) return '';
+
+    var validity = field.validity;
+    var type = String(field.type || '').toLowerCase();
+    var isText = field.tagName === 'TEXTAREA' || (field.tagName === 'INPUT' && textFieldTypes.indexOf(type) !== -1);
+    if (validity && validity.badInput) return 'Nilai tidak valid.';
+    if (field.required && isText && String(field.value).trim() === '') return 'Wajib diisi.';
+
+    if (!validity || validity.valid) return '';
+    if (validity.valueMissing) {
+      if (field.tagName === 'SELECT' || type === 'radio') return 'Wajib dipilih.';
+      if (type === 'checkbox') return 'Wajib dicentang.';
+      if (type === 'file') return 'Wajib memilih file.';
+      return 'Wajib diisi.';
+    }
+    if (validity.typeMismatch) {
+      if (type === 'email') return 'Format email tidak valid.';
+      if (type === 'url') return 'Format URL tidak valid.';
+      return 'Format tidak valid.';
+    }
+    if (validity.tooShort) return 'Minimal ' + field.minLength + ' karakter.';
+    if (validity.tooLong) return 'Maksimal ' + field.maxLength + ' karakter.';
+    if (validity.rangeUnderflow) return 'Nilai minimal ' + field.min + '.';
+    if (validity.rangeOverflow) return 'Nilai maksimal ' + field.max + '.';
+    if (validity.stepMismatch) return 'Nilai tidak sesuai kelipatan yang diizinkan.';
+    if (validity.patternMismatch) return field.title || 'Format tidak sesuai.';
+    return field.validationMessage || 'Nilai tidak valid.';
+  }
+
+  function fieldWidget(field) {
+    if (field._fmsSelect2) return field._fmsSelect2.container;
+    return field.tagName === 'SELECT' ? field.closest('.choices') : null;
+  }
+
+  /* Elemen setelah field yang menjadi patokan posisi pesan error. */
+  function fieldAnchor(field) {
+    var widget = fieldWidget(field);
+    var anchor = widget || field;
+    var parent = anchor.parentElement;
+    if (parent && (parent.classList.contains('input-group') || parent.classList.contains('position-relative'))) {
+      anchor = parent;
+    }
+    return anchor;
+  }
+
+  function fieldFeedback(field, create) {
+    if (field.id) {
+      var byId = document.getElementById(field.id + 'Err') || document.getElementById(field.id + 'Error');
+      if (byId && byId.classList.contains('invalid-feedback')) return rememberFeedback(byId);
+    }
+    var fieldName = (field.name || '').replace(/\[\]$/, '');
+    if (field.form && fieldName) {
+      var escaped = (window.CSS && typeof window.CSS.escape === 'function')
+        ? window.CSS.escape(fieldName)
+        : fieldName.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+      var byName = field.form.querySelector('[data-error-for="' + escaped + '"]');
+      if (byName) return rememberFeedback(byName);
+    }
+
+    var anchor = fieldAnchor(field);
+    var sibling = anchor.nextElementSibling;
+    while (sibling) {
+      if (sibling.classList.contains('invalid-feedback')) return rememberFeedback(sibling);
+      if (isFormField(sibling) || sibling.querySelector('input:not([type="hidden"]), select, textarea')) break;
+      sibling = sibling.nextElementSibling;
+    }
+    if (!create || !anchor.parentElement) return null;
+
+    var feedback = document.createElement('div');
+    feedback.className = 'invalid-feedback';
+    feedback.dataset.fmsDefault = '';
+    anchor.parentElement.insertBefore(feedback, anchor.nextSibling);
+    return feedback;
+  }
+
+  /* Pesan statis yang ditulis di markup (mis. "Nama brand wajib diisi.")
+   * disimpan sekali agar validasi klien memakainya, bukan pesan generik. */
+  function rememberFeedback(feedback) {
+    if (feedback.dataset.fmsDefault === undefined) {
+      feedback.dataset.fmsDefault = feedback.textContent.trim();
+    }
+    return feedback;
+  }
+
+  function markFieldInvalid(field, message, preferAuthored) {
+    field.classList.add('is-invalid');
+    field.setAttribute('aria-invalid', 'true');
+    var widget = fieldWidget(field);
+    if (widget) widget.classList.add('is-invalid');
+    var feedback = fieldFeedback(field, true);
+    if (feedback) {
+      feedback.textContent = (preferAuthored && feedback.dataset.fmsDefault) || message;
+      feedback.style.display = 'block';
+    }
+    watchInvalidClass(field);
+  }
+
+  /* Kode modul yang menghapus .is-invalid secara manual (mis. saat modal
+   * dibuka ulang) ikut menyembunyikan pesan dan penanda widget. */
+  function watchInvalidClass(field) {
+    if (field._fmsInvalidObserver || typeof MutationObserver !== 'function') return;
+    field._fmsInvalidObserver = new MutationObserver(function () {
+      if (!field.classList.contains('is-invalid') && field.hasAttribute('aria-invalid')) clearFieldInvalid(field);
+    });
+    field._fmsInvalidObserver.observe(field, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  function clearFieldInvalid(field) {
+    field.classList.remove('is-invalid');
+    field.removeAttribute('aria-invalid');
+    var widget = fieldWidget(field);
+    if (widget) widget.classList.remove('is-invalid');
+    var feedback = fieldFeedback(field, false);
+    if (feedback) {
+      feedback.textContent = feedback.dataset.fmsDefault || '';
+      feedback.style.display = '';
+    }
+  }
+
+  function focusField(field) {
+    var target = field;
+    if (field._fmsSelect2) {
+      var instance = field._fmsSelect2;
+      target = instance.multiple && instance.searchInput ? instance.searchInput : instance.selection;
+    } else if (field.tagName === 'SELECT' && field.closest('.choices')) {
+      var wrapper = field.closest('.choices');
+      target = wrapper.querySelector('.choices__input--cloned') || wrapper;
+    }
+    if (target && typeof target.focus === 'function') {
+      target.focus();
+      if (typeof target.scrollIntoView === 'function') target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  }
+
+  function revalidateField(field) {
+    var message = fieldValidationMessage(field);
+    if (message) markFieldInvalid(field, message, true);
+    else clearFieldInvalid(field);
+  }
+
   FMS.form = {
     values: function (target) {
       var form = selectorOf(target);
@@ -1169,18 +1331,45 @@
         var field = form.querySelector('[name="' + key + '"]');
         if (!field) return;
         if (field.type === 'checkbox') { field.checked = !!Number(data[key]); return; }
-        field.value = data[key] === null || data[key] === undefined ? '' : data[key];
+        var value = data[key] === null || data[key] === undefined ? '' : data[key];
+        /* Select ber-widget (Choices/FMSSelect2) perlu diset lewat helper agar
+         * tampilan widget ikut berubah, bukan hanya nilai elemen asli. */
+        if (field.tagName === 'SELECT' && (field.dataset.fmsSelect === 'ready' || field._fmsSelect2)) {
+          FMS.selectSet(field, value);
+          return;
+        }
+        field.value = value;
       });
     },
     reset: function (target) {
       var form = selectorOf(target);
       if (form && typeof form.reset === 'function') form.reset();
     },
+    validate: function (target) {
+      var form = selectorOf(target);
+      if (!form) return true;
+
+      var firstInvalid = null;
+      Array.prototype.forEach.call(form.elements, function (field) {
+        if (!isFormField(field)) return;
+        var message = fieldValidationMessage(field);
+        if (message) {
+          markFieldInvalid(field, message, true);
+          if (!firstInvalid) firstInvalid = field;
+        } else if (field.classList.contains('is-invalid')) {
+          clearFieldInvalid(field);
+        }
+      });
+
+      if (firstInvalid) focusField(firstInvalid);
+      return firstInvalid === null;
+    },
     errors: function (target, errors, fieldMap) {
       var form = selectorOf(target);
       if (!form) return;
 
       var unmapped = [];
+      var firstInvalid = null;
       Object.keys(errors || {}).forEach(function (field) {
         var messages = Array.isArray(errors[field]) ? errors[field] : [errors[field]];
         var text = messages
@@ -1202,15 +1391,12 @@
         }
         if (!input) { unmapped.push(text); return; }
 
-        /* Tulis pesan ke .invalid-feedback sibling dari input dalam .mb-3. */
-        input.classList.add('is-invalid');
         input.classList.remove('is-valid');
-        var fieldGroup = input.closest('.mb-3') || input.closest('.form-group') || input.parentElement;
-        if (fieldGroup) {
-          var feedback = fieldGroup.querySelector('.invalid-feedback');
-          if (feedback) { feedback.textContent = text; }
-        }
+        markFieldInvalid(input, text);
+        if (!firstInvalid) firstInvalid = input;
       });
+
+      if (firstInvalid) focusField(firstInvalid);
 
       if (unmapped.length) {
         var banner = form.querySelector('[data-fms-form-error]');
@@ -1230,6 +1416,10 @@
       var banner = form.querySelector('[data-fms-form-error]');
       if (banner) { banner.textContent = ''; banner.classList.add('d-none'); }
 
+      Array.prototype.forEach.call(form.elements, function (field) {
+        if (isFormField(field)) clearFieldInvalid(field);
+      });
+
       /* Clear semua field yang punya .invalid-feedback sibling di dalam .mb-3. */
       var groups = form.querySelectorAll('.mb-3, .form-group');
       Array.prototype.forEach.call(groups, function (group) {
@@ -1239,6 +1429,8 @@
         Array.prototype.forEach.call(inputs, function (input) {
           input.classList.remove('is-invalid', 'is-valid');
           if (typeof input.setCustomValidity === 'function') input.setCustomValidity('');
+          var widget = input.closest('.choices');
+          if (widget) widget.classList.remove('is-invalid');
         });
       });
 
@@ -1258,7 +1450,8 @@
     },
     clearFieldError: function (input) {
       if (!input || !input.id) return;
-      input.classList.remove('is-invalid', 'is-valid');
+      clearFieldInvalid(input);
+      input.classList.remove('is-valid');
       if (typeof input.setCustomValidity === 'function') input.setCustomValidity('');
       var fieldGroup = input.closest('.mb-3') || input.closest('.form-group') || input.parentElement;
       if (fieldGroup) {
@@ -1386,8 +1579,422 @@
     return { page: currentPage, perPage: perPage, totalPages: totalPages, total: total };
   };
 
+  /* =========================================================================
+   * FMS.select: pembungkus Choices.js untuk select yang butuh gaya select2
+   * (search, multiple, tagging). Dipakai manual per elemen, sedangkan
+   * FMS.select2 berjalan otomatis untuk select.form-select. Select yang
+   * dipasangi FMS.select ditandai data-fms-select="ready" agar tidak diambil
+   * alih auto-init select2.
+   *   FMS.select('#fRule', { searchEnabled: true })
+   *   FMS.selectSet('#fRule', 'normal')
+   *   FMS.selectValue('#fRule')
+   *   FMS.selectDestroy('#fRule')
+   * ========================================================================= */
+  var choicesInstances = {};
+  var choicesSnapshots = {};
+  var choicesSettings = {};
+
+  function choicesElement(target) {
+    if (typeof target === 'string') return document.getElementById(target.replace(/^#/, ''));
+    return target || null;
+  }
+
+  function choicesKey(element) {
+    return element && element.id ? element.id : null;
+  }
+
+  /* Select yang sama tidak boleh dibungkus dua widget sekaligus. */
+  function releaseSelect2(element) {
+    if (element._fmsSelect2Observer) {
+      element._fmsSelect2Observer.disconnect();
+      element._fmsSelect2Observer = null;
+    }
+    if (element._fmsSelect2) {
+      element._fmsSelect2.destroy();
+      element._fmsSelect2 = null;
+    }
+    /* Kembalikan akses .value ke descriptor prototype (setter widget). */
+    if (Object.prototype.hasOwnProperty.call(element, 'value')) {
+      delete element.value;
+    }
+  }
+
+  function choicesSnapshotOf(element) {
+    return Array.prototype.map.call(element.options, function (option) {
+      return {
+        value: option.value,
+        label: option.textContent,
+        selected: option.defaultSelected,
+        disabled: option.disabled
+      };
+    });
+  }
+
+  function choicesRebuild(element, snapshot) {
+    element.innerHTML = '';
+    snapshot.forEach(function (entry) {
+      var option = document.createElement('option');
+      option.value = entry.value;
+      option.textContent = entry.label;
+      if (entry.selected) option.defaultSelected = true;
+      option.selected = entry.selected;
+      option.disabled = entry.disabled;
+      element.appendChild(option);
+    });
+  }
+
+  /* Choices memindahkan <option> keluar dari <select>; penanda daftar kosong
+   * yang akurat adalah notice has-no-choices di dropdown. */
+  function choicesAreWiped(element) {
+    var wrapper = element.closest('.choices');
+    if (!wrapper) return false;
+    return wrapper.querySelector('.choices__list--dropdown .has-no-choices') !== null;
+  }
+
+  /* Nilai dari FMS.selectSet() yang dipanggil tepat setelah form.reset(),
+   * saat opsi sedang dibangun ulang. Diterapkan ketika rebuild selesai. */
+  var pendingChoicesValues = {};
+
+  function restoreChoicesInForm(form) {
+    Array.prototype.forEach.call(form.querySelectorAll('select[data-fms-select-key]'), function (element) {
+      var key = element.dataset.fmsSelectKey;
+      var snapshot = key ? choicesSnapshots[key] : null;
+      if (!snapshot || snapshot.length === 0 || !choicesAreWiped(element)) return;
+
+      var settings = choicesSettings[key] || {};
+      var requiredFlag = element.dataset.fmsRequired === '1';
+
+      FMS.selectDestroy(element);
+      choicesRebuild(element, snapshot);
+
+      /* Snapshot kanonik tidak boleh ditimpa saat rebuild. */
+      element.dataset.fmsSelectRestoring = '1';
+      FMS.select(element, settings);
+      delete element.dataset.fmsSelectRestoring;
+
+      if (requiredFlag) {
+        element.setAttribute('data-fms-required', '1');
+        element.setAttribute('aria-required', 'true');
+      }
+
+      if (Object.prototype.hasOwnProperty.call(pendingChoicesValues, key)) {
+        var pending = pendingChoicesValues[key];
+        delete pendingChoicesValues[key];
+        FMS.selectSet(element, pending);
+      }
+    });
+  }
+
+  function choicesFeedbackFor(element) {
+    var form = element.form;
+    var fieldName = (element.name || '').replace(/\[\]$/, '');
+    if (form && fieldName) {
+      var escaped = (window.CSS && typeof window.CSS.escape === 'function')
+        ? window.CSS.escape(fieldName)
+        : fieldName.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+      var byName = form.querySelector('[data-error-for="' + escaped + '"]');
+      if (byName) return byName;
+    }
+    var group = element.closest('.mb-3, .form-group') || element.parentElement;
+    return group ? group.querySelector('.invalid-feedback') : null;
+  }
+
+  function choicesIsEmpty(element) {
+    if (element.multiple) {
+      return !Array.prototype.some.call(element.options, function (option) {
+        return option.selected && !option.disabled;
+      });
+    }
+    return element.value === '' || element.value === null;
+  }
+
+  function markChoicesValidity(element) {
+    var wrapper = element.closest('.choices');
+    var feedback = choicesFeedbackFor(element);
+    var required = element.dataset.fmsRequired === '1';
+
+    if (required && choicesIsEmpty(element)) {
+      element.classList.add('is-invalid');
+      element.setAttribute('aria-invalid', 'true');
+      if (wrapper) wrapper.classList.add('is-invalid');
+      if (feedback) feedback.textContent = 'Wajib dipilih.';
+      return false;
+    }
+
+    element.classList.remove('is-invalid');
+    element.removeAttribute('aria-invalid');
+    if (wrapper) wrapper.classList.remove('is-invalid');
+    if (feedback && feedback.textContent === 'Wajib dipilih.') feedback.textContent = '';
+    return true;
+  }
+
+  /* Valider select wajib yang dibungkus Choices: elemen asli disembunyikan
+   * widget, sehingga form.checkValidity() browser tidak bisa memfokuskannya. */
+  FMS.validateSelects = function (formOrSelector) {
+    var form = selectorOf(formOrSelector);
+    if (!form) return true;
+
+    var valid = true;
+    Array.prototype.forEach.call(form.querySelectorAll('select[data-fms-required]'), function (element) {
+      if (!markChoicesValidity(element)) valid = false;
+    });
+    return valid;
+  };
+
+  FMS.select = function (target, options) {
+    var element = choicesElement(target);
+    if (!element || typeof window.Choices !== 'function') return null;
+
+    var key = choicesKey(element);
+    if (key && choicesInstances[key]) return choicesInstances[key];
+
+    releaseSelect2(element);
+
+    var settings = Object.assign({
+      allowHTML: false,
+      searchEnabled: false,
+      itemSelectText: '',
+      shouldSort: false,
+      removeItemButton: element.multiple === true,
+      placeholder: true,
+      placeholderValue: element.dataset.placeholder || null
+    }, options || {});
+
+    /* Choices 10 menghapus <option> dari DOM dan form.reset() mengosongkan
+     * store miliknya, sehingga dropdown jadi "No choices to choose from".
+     * Snapshot opsi terkini dipakai membangun ulang daftar saat reset. */
+    var snapshotKey = key || ('fms-select-' + (Object.keys(choicesSnapshots).length + 1) + '-' + Date.now());
+    if (element.dataset.fmsSelectRestoring !== '1' || !choicesSnapshots[snapshotKey]) {
+      choicesSnapshots[snapshotKey] = choicesSnapshotOf(element);
+    }
+    choicesSettings[snapshotKey] = options || {};
+    element.dataset.fmsSelectKey = snapshotKey;
+
+    /* Listener reset milik Choices berjalan sinkron dan urutannya tidak bisa
+     * diandalkan; pemulihan dijadwalkan pada macrotask setelah semuanya. */
+    var boundForm = element.form;
+    if (boundForm && boundForm.dataset.fmsChoicesResetBound !== '1') {
+      boundForm.dataset.fmsChoicesResetBound = '1';
+      boundForm.addEventListener('reset', function () {
+        Array.prototype.forEach.call(boundForm.querySelectorAll('select[data-fms-select-key]'), function (select) {
+          delete pendingChoicesValues[select.dataset.fmsSelectKey];
+        });
+        setTimeout(function () { restoreChoicesInForm(boundForm); }, 0);
+      });
+    }
+
+    /* required pada elemen hidden memicu error browser "not focusable";
+     * penanda wajib dipindah ke data-fms-required lalu divalidasi manual. */
+    if (element.hasAttribute('required')) {
+      element.removeAttribute('required');
+      element.setAttribute('data-fms-required', '1');
+      element.setAttribute('aria-required', 'true');
+    }
+
+    var instance = new window.Choices(element, settings);
+
+    if (element.dataset.fmsChoicesValidationBound !== '1') {
+      element.dataset.fmsChoicesValidationBound = '1';
+      element.addEventListener('change', function () { markChoicesValidity(element); });
+    }
+
+    if (key) choicesInstances[key] = instance;
+    element.dataset.fmsSelect = 'ready';
+    return instance;
+  };
+
+  FMS.selectSet = function (target, value) {
+    var element = choicesElement(target);
+    if (!element) return;
+
+    /* Select berbasis FMSSelect2 cukup diisi nilainya; setter yang dipasang
+     * FMS.select2 menyinkronkan widget. */
+    if (element._fmsSelect2) {
+      element.value = value === null || value === undefined ? '' : String(value);
+      return;
+    }
+
+    var key = choicesKey(element);
+    var instance = key ? choicesInstances[key] : null;
+
+    /* Opsi sedang dikosongkan Choices (sesudah reset, sebelum rebuild). */
+    if (choicesAreWiped(element)) {
+      pendingChoicesValues[element.dataset.fmsSelectKey || key || ''] = value;
+      return;
+    }
+
+    if (element.multiple && Array.isArray(value)) {
+      var wanted = value.map(String);
+      Array.prototype.forEach.call(element.options, function (option) {
+        option.selected = wanted.indexOf(option.value) !== -1;
+      });
+      if (instance) {
+        instance.removeActiveItems();
+        if (value.length) instance.setChoiceByValue(wanted);
+      }
+      return;
+    }
+
+    var nextValue = value === null || value === undefined ? '' : String(value);
+    element.value = nextValue;
+    if (instance) {
+      if (nextValue === '') instance.removeActiveItems();
+      else instance.setChoiceByValue(nextValue);
+    }
+  };
+
+  FMS.selectValue = function (target) {
+    var element = choicesElement(target);
+    return element ? element.value : '';
+  };
+
+  FMS.selectDestroy = function (target) {
+    var element = choicesElement(target);
+    if (!element) return;
+
+    var key = choicesKey(element);
+    var instance = (key && choicesInstances[key]) || element._fmsSelect2 || null;
+    if (instance) instance.destroy();
+    if (key) delete choicesInstances[key];
+    releaseSelect2(element);
+    delete element.dataset.fmsSelect;
+  };
+
+  /* Semua select.form-select memakai FMSSelect2 agar tampilan seragam. Perubahan
+     dari JS halaman (el.value = ..., innerHTML option, disabled, is-invalid,
+     form.reset) disinkronkan ke widget. Opt-out: atribut data-fms-native. */
+  var select2Selector = 'select.form-select:not([data-fms-native]):not([data-fms-select])';
+  var nativeSelectValue = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+
+  function select2Options(select) {
+    var emptyOption = select.querySelector('option[value=""]');
+    return {
+      placeholder: select.getAttribute('data-placeholder') || (emptyOption ? emptyOption.text : ''),
+      minimumResultsForSearch: 0
+    };
+  }
+
+  function syncSelect2(select) {
+    var instance = select._fmsSelect2;
+    if (!instance) return;
+    instance.syncValues();
+    if (select.disabled !== instance.isDisabled) {
+      if (select.disabled) instance.disable();
+      else instance.enable();
+    }
+    instance.container.classList.toggle('is-invalid', select.classList.contains('is-invalid'));
+  }
+
+  function mountSelect2(select) {
+    var instance = window.FMSSelect2.init(select, select2Options(select))[0];
+    if (!instance) return null;
+    instance.container.classList.toggle('fms-select2-container--sm', select.classList.contains('form-select-sm'));
+    syncSelect2(select);
+    return instance;
+  }
+
+  FMS.select2 = function (target) {
+    if (!window.FMSSelect2) return [];
+    var nodes;
+    if (!target || typeof target === 'string') nodes = document.querySelectorAll(target || select2Selector);
+    else if (target.tagName) nodes = [target];
+    else nodes = target;
+
+    return Array.prototype.filter.call(nodes, function (select) {
+      /* Select yang sudah dibungkus FMS.select (Choices) tidak boleh ditimpa. */
+      return select && select.tagName === 'SELECT' && select.dataset.fmsSelect !== 'ready';
+    }).map(function (select) {
+      var instance = select._fmsSelect2 || mountSelect2(select);
+      if (instance && !select._fmsSelect2Observer) {
+        Object.defineProperty(select, 'value', {
+          configurable: true,
+          get: function () { return nativeSelectValue.get.call(this); },
+          set: function (value) {
+            nativeSelectValue.set.call(this, value);
+            syncSelect2(this);
+          }
+        });
+        select._fmsSelect2Observer = new MutationObserver(function (mutations) {
+          var optionsChanged = mutations.some(function (mutation) { return mutation.type === 'childList'; });
+          if (optionsChanged && select._fmsSelect2) {
+            select._fmsSelect2.destroy();
+            mountSelect2(select);
+            return;
+          }
+          syncSelect2(select);
+        });
+        select._fmsSelect2Observer.observe(select, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['disabled', 'class']
+        });
+      }
+      return instance;
+    }).filter(Boolean);
+  };
+
+  document.addEventListener('reset', function (event) {
+    var form = event.target;
+    if (!form || typeof form.querySelectorAll !== 'function') return;
+    if (managedForm(form)) {
+      Array.prototype.forEach.call(form.elements, function (field) {
+        if (isFormField(field) && field.hasAttribute('aria-invalid')) clearFieldInvalid(field);
+      });
+    }
+    setTimeout(function () {
+      Array.prototype.forEach.call(form.querySelectorAll('select'), syncSelect2);
+    }, 0);
+  });
+
+  /* Validasi native browser diganti FMS.form.validate: bubble bawaan tidak
+   * seragam dan gagal memfokuskan select yang disembunyikan widget
+   * ("An invalid form control is not focusable"). Opt-out: data-fms-novalidate. */
+  function managedForm(node) {
+    return node && node.tagName === 'FORM' && !node.hasAttribute('data-fms-novalidate');
+  }
+
+  document.addEventListener('invalid', function (event) {
+    var form = event.target && event.target.form;
+    if (!managedForm(form)) return;
+    event.preventDefault();
+    form.noValidate = true;
+    if (form._fmsValidating) return;
+    form._fmsValidating = true;
+    FMS.form.validate(form);
+    setTimeout(function () { form._fmsValidating = false; }, 0);
+  }, true);
+
+  document.addEventListener('submit', function (event) {
+    var form = event.target;
+    if (!managedForm(form) || FMS.form.validate(form)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+
+  function revalidateOnEdit(event) {
+    var field = event.target;
+    if (isFormField(field) && managedForm(field.form) && field.classList.contains('is-invalid')) {
+      revalidateField(field);
+    }
+  }
+  document.addEventListener('input', revalidateOnEdit, true);
+  document.addEventListener('change', revalidateOnEdit, true);
+
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', metaCsrf);
   else metaCsrf();
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { FMS.select2(); });
+  else FMS.select2();
+
+  function disableNativeValidation() {
+    Array.prototype.forEach.call(document.forms, function (form) {
+      if (managedForm(form)) form.noValidate = true;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.invalid-feedback'), rememberFeedback);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', disableNativeValidation);
+  else disableNativeValidation();
 
   window.FMS = FMS;
 }(window, document));

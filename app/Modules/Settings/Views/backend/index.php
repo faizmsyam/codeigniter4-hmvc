@@ -237,20 +237,20 @@ $apiBaseUrl = site_url('api/v1/settings');
                     <div class="row g-3" id="loginRateLimitOptions">
                       <div class="col-md-4">
                         <label for="setLoginMaxFailures" class="form-label fw-semibold">Maksimal Gagal Login</label>
-                        <input type="number" class="form-control" id="setLoginMaxFailures" min="1" max="100" value="5">
+                        <input type="number" class="form-control" id="setLoginMaxFailures" min="1" max="100" value="5" placeholder="Contoh: 5">
                         <div class="form-text fs-12">Jumlah kegagalan sebelum akun dikunci.</div>
                       </div>
                       <div class="col-md-4">
                         <label for="setLoginFailureWindow" class="form-label fw-semibold">Jendela Percobaan</label>
                         <div class="input-group">
-                          <input type="number" class="form-control" id="setLoginFailureWindow" min="1" max="86400" value="900">
+                          <input type="number" class="form-control" id="setLoginFailureWindow" min="1" max="86400" value="900" placeholder="Contoh: 900">
                           <span class="input-group-text">Detik</span>
                         </div>
                       </div>
                       <div class="col-md-4">
                         <label for="setLoginLockout" class="form-label fw-semibold">Durasi Penguncian</label>
                         <div class="input-group">
-                          <input type="number" class="form-control" id="setLoginLockout" min="1" max="86400" value="900">
+                          <input type="number" class="form-control" id="setLoginLockout" min="1" max="86400" value="900" placeholder="Contoh: 900">
                           <span class="input-group-text">Detik</span>
                         </div>
                       </div>
@@ -265,7 +265,7 @@ $apiBaseUrl = site_url('api/v1/settings');
                       <div class="col-md-6">
                         <label for="setTtl" class="form-label fw-semibold">Masa Berlaku Token Verifikasi (Menit) <span class="text-danger">*</span></label>
                         <div class="input-group">
-                          <input type="number" class="form-control" id="setTtl" min="5" max="100800" required>
+                          <input type="number" class="form-control" id="setTtl" min="5" max="100800" placeholder="Contoh: 1440" required>
                           <span class="input-group-text">Menit</span>
                         </div>
                         <div class="form-text fs-12">Default: 1440 menit (24 jam). Minimal 5 menit.</div>
@@ -274,7 +274,7 @@ $apiBaseUrl = site_url('api/v1/settings');
                       <div class="col-md-6">
                         <label for="setCooldown" class="form-label fw-semibold">Jeda Kirim Ulang Email Verifikasi (Detik) <span class="text-danger">*</span></label>
                         <div class="input-group">
-                          <input type="number" class="form-control" id="setCooldown" min="0" max="3600" required>
+                          <input type="number" class="form-control" id="setCooldown" min="0" max="3600" placeholder="Contoh: 120" required>
                           <span class="input-group-text">Detik</span>
                         </div>
                         <div class="form-text fs-12">Mencegah spam email verifikasi. Default: 120 detik (2 menit).</div>
@@ -344,7 +344,7 @@ $apiBaseUrl = site_url('api/v1/settings');
                       </div>
                       <div class="col-md-4">
                         <label for="setSmtpPort" class="form-label fw-semibold">Port</label>
-                        <input type="number" class="form-control" id="setSmtpPort" min="1" max="65535" value="587">
+                        <input type="number" class="form-control" id="setSmtpPort" min="1" max="65535" value="587" placeholder="587">
                       </div>
                       <div class="col-md-6">
                         <label for="setSmtpUser" class="form-label fw-semibold">Username SMTP</label>
@@ -369,7 +369,7 @@ $apiBaseUrl = site_url('api/v1/settings');
                       </div>
                       <div class="col-md-6">
                         <label for="setEmailTimeout" class="form-label fw-semibold">Timeout <span class="text-muted">(detik)</span></label>
-                        <input type="number" class="form-control" id="setEmailTimeout" min="1" max="120" value="10">
+                        <input type="number" class="form-control" id="setEmailTimeout" min="1" max="120" value="10" placeholder="10">
                       </div>
                     </div>
                   </div>
@@ -413,22 +413,29 @@ $apiBaseUrl = site_url('api/v1/settings');
           <div class="tab-pane fade" id="tab-api-keys" role="tabpanel" aria-labelledby="tab-api-keys-btn">
             <div class="row g-3 mb-3" id="apiKeysSummaryRow"></div>
 
-            <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2 px-0 pt-0 border-0 mb-3">
-              <div class="w-100 w-sm-auto">
-                <div class="d-flex flex-column flex-sm-row gap-2">
-                  <div style="min-width: 240px;">
-                    <input type="search" class="form-control" id="searchApiKey" placeholder="Cari label atau key ID...">
+            <div class="card-header fms-filter-bar px-0 pt-0 border-0 mb-3">
+              <div class="row g-2 align-items-center">
+                <div class="col-12 col-md-6 col-xl-4">
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="ph-duotone ph-magnifying-glass"></i></span>
+                    <input type="search" class="form-control" id="searchApiKey" placeholder="Cari label atau key ID..." aria-label="Cari API key">
                   </div>
-                  <div>
-                    <select class="form-control form-select" id="filterApiEnv">
+                </div>
+                <div class="col-12 col-md-6 col-xl-3">
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="ph-duotone ph-globe"></i></span>
+                    <select class="form-select" id="filterApiEnv" aria-label="Filter environment">
                       <option value="all">Semua Environment</option>
                       <option value="production">Production</option>
                       <option value="staging">Staging</option>
                       <option value="development">Development</option>
                     </select>
                   </div>
-                  <div>
-                    <select class="form-control form-select" id="filterApiStatus">
+                </div>
+                <div class="col-12 col-md-6 col-xl-3">
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="ph-duotone ph-funnel"></i></span>
+                    <select class="form-select" id="filterApiStatus" aria-label="Filter status">
                       <option value="">Semua Status</option>
                       <option value="active">Aktif</option>
                       <option value="revoked">Dicabut (Revoked)</option>
@@ -436,23 +443,23 @@ $apiBaseUrl = site_url('api/v1/settings');
                     </select>
                   </div>
                 </div>
-              </div>
-              <div class="w-100 w-sm-auto">
-                <div class="d-flex align-items-center gap-2">
-                  <div class="d-flex align-items-center gap-2 me-2">
-                    <label for="apiKeysPerPage" class="text-muted small text-nowrap mb-0">Baris:</label>
-                    <select id="apiKeysPerPage" class="form-select form-select-sm" style="width:75px">
+                <div class="col-6 col-md-4 col-xl-2">
+                  <div class="input-group fms-filter-per-page">
+                    <span class="input-group-text" title="Baris per halaman"><i class="ph-duotone ph-list-numbers"></i></span>
+                    <select id="apiKeysPerPage" class="form-select" aria-label="Baris per halaman">
                       <option value="10" selected>10</option>
                       <option value="25">25</option>
                       <option value="50">50</option>
                       <option value="100">100</option>
                     </select>
                   </div>
-                  <button type="button" class="btn btn-primary btn-wave btn-glare label-btn w-100 w-sm-auto" id="btnOpenCreateApiKey">
-                    <i class="ri-add-line label-btn-icon me-2"></i>Buat API Key
-                  </button>
                 </div>
               </div>
+            </div>
+            <div class="d-flex justify-content-end mb-3">
+              <button type="button" class="btn btn-primary btn-wave btn-glare label-btn" id="btnOpenCreateApiKey">
+                <i class="ri-add-line label-btn-icon me-2"></i>Buat API Key
+              </button>
             </div>
 
             <div class="table-responsive">
@@ -484,22 +491,29 @@ $apiBaseUrl = site_url('api/v1/settings');
           <div class="tab-pane fade" id="tab-basic-auth" role="tabpanel" aria-labelledby="tab-basic-auth-btn">
             <div class="row g-3 mb-3" id="basicSummaryRow"></div>
 
-            <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2 px-0 pt-0 border-0 mb-3">
-              <div class="w-100 w-sm-auto">
-                <div class="d-flex flex-column flex-sm-row gap-2">
-                  <div style="min-width: 240px;">
-                    <input type="search" class="form-control" id="searchBasic" placeholder="Cari username atau label...">
+            <div class="card-header fms-filter-bar px-0 pt-0 border-0 mb-3">
+              <div class="row g-2 align-items-center">
+                <div class="col-12 col-md-6 col-xl-4">
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="ph-duotone ph-magnifying-glass"></i></span>
+                    <input type="search" class="form-control" id="searchBasic" placeholder="Cari username atau label..." aria-label="Cari basic client">
                   </div>
-                  <div>
-                    <select class="form-control form-select" id="filterBasicEnv">
+                </div>
+                <div class="col-12 col-md-6 col-xl-3">
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="ph-duotone ph-globe"></i></span>
+                    <select class="form-select" id="filterBasicEnv" aria-label="Filter environment">
                       <option value="all">Semua Environment</option>
                       <option value="production">Production</option>
                       <option value="staging">Staging</option>
                       <option value="development">Development</option>
                     </select>
                   </div>
-                  <div>
-                    <select class="form-control form-select" id="filterBasicStatus">
+                </div>
+                <div class="col-12 col-md-6 col-xl-3">
+                  <div class="input-group">
+                    <span class="input-group-text"><i class="ph-duotone ph-funnel"></i></span>
+                    <select class="form-select" id="filterBasicStatus" aria-label="Filter status">
                       <option value="">Semua Status</option>
                       <option value="active">Aktif</option>
                       <option value="locked">Terkunci</option>
@@ -507,23 +521,23 @@ $apiBaseUrl = site_url('api/v1/settings');
                     </select>
                   </div>
                 </div>
-              </div>
-              <div class="w-100 w-sm-auto">
-                <div class="d-flex align-items-center gap-2">
-                  <div class="d-flex align-items-center gap-2 me-2">
-                    <label for="basicPerPage" class="text-muted small text-nowrap mb-0">Baris:</label>
-                    <select id="basicPerPage" class="form-select form-select-sm" style="width:75px">
+                <div class="col-6 col-md-4 col-xl-2">
+                  <div class="input-group fms-filter-per-page">
+                    <span class="input-group-text" title="Baris per halaman"><i class="ph-duotone ph-list-numbers"></i></span>
+                    <select id="basicPerPage" class="form-select" aria-label="Baris per halaman">
                       <option value="10" selected>10</option>
                       <option value="25">25</option>
                       <option value="50">50</option>
                       <option value="100">100</option>
                     </select>
                   </div>
-                  <button type="button" class="btn btn-primary btn-wave btn-glare label-btn w-100 w-sm-auto" id="btnOpenCreateBasic">
-                    <i class="ri-add-line label-btn-icon me-2"></i>Buat Basic Client
-                  </button>
                 </div>
               </div>
+            </div>
+            <div class="d-flex justify-content-end mb-3">
+              <button type="button" class="btn btn-primary btn-wave btn-glare label-btn" id="btnOpenCreateBasic">
+                <i class="ri-add-line label-btn-icon me-2"></i>Buat Basic Client
+              </button>
             </div>
 
             <div class="table-responsive">
@@ -646,7 +660,7 @@ $apiBaseUrl = site_url('api/v1/settings');
             </div>
             <div class="col-6">
               <label for="createApiExpires" class="form-label">Masa Berlaku</label>
-              <input type="datetime-local" class="form-control" id="createApiExpires">
+              <input type="datetime-local" class="form-control" id="createApiExpires" placeholder="Kosongkan bila tanpa batas">
               <div class="form-text fs-11 text-muted">Kosongkan jika permanen.</div>
             </div>
           </div>
@@ -685,11 +699,11 @@ $apiBaseUrl = site_url('api/v1/settings');
           <input type="hidden" id="editApiKeyId">
           <div class="mb-3">
             <label class="form-label">Key ID</label>
-            <input type="text" class="form-control font-monospace bg-light" id="editApiKeyIdDisplay" readonly>
+            <input type="text" class="form-control font-monospace bg-light" id="editApiKeyIdDisplay" placeholder="Key ID" readonly>
           </div>
           <div class="mb-3">
             <label for="editApiLabel" class="form-label">Label <span class="text-danger">*</span></label>
-            <input type="text" class="form-control" id="editApiLabel" maxlength="100" autocomplete="off" required>
+            <input type="text" class="form-control" id="editApiLabel" maxlength="100" autocomplete="off" placeholder="Contoh: Mobile Apps Gateway" required>
           </div>
           <div class="row g-3 mb-3">
             <div class="col-6">
@@ -702,16 +716,16 @@ $apiBaseUrl = site_url('api/v1/settings');
             </div>
             <div class="col-6">
               <label for="editApiExpires" class="form-label">Masa Berlaku</label>
-              <input type="datetime-local" class="form-control" id="editApiExpires">
+              <input type="datetime-local" class="form-control" id="editApiExpires" placeholder="Kosongkan bila tanpa batas">
             </div>
           </div>
           <div class="mb-3">
             <label for="editApiScopes" class="form-label">Hak Akses (Scopes)</label>
-            <input type="text" class="form-control" id="editApiScopes">
+            <input type="text" class="form-control" id="editApiScopes" placeholder="* atau users.read, brand.read">
           </div>
           <div class="mb-0">
             <label for="editApiAllowlist" class="form-label">IP Allowlist</label>
-            <textarea class="form-control" id="editApiAllowlist" rows="2"></textarea>
+            <textarea class="form-control" id="editApiAllowlist" rows="2" placeholder="Satu IP / CIDR per baris, contoh:&#10;192.168.1.100&#10;10.0.0.0/8"></textarea>
           </div>
         </div>
         <div class="modal-footer">
@@ -742,7 +756,7 @@ $apiBaseUrl = site_url('api/v1/settings');
         <div class="mb-3">
           <label class="form-label fw-semibold">Token Kunci Lengkap (X-API-Key)</label>
           <div class="input-group">
-            <input type="text" class="form-control font-monospace fs-12" id="displayNewApiKey" readonly>
+            <input type="text" class="form-control font-monospace fs-12" id="displayNewApiKey" placeholder="API key" readonly>
             <button type="button" class="btn btn-outline-secondary" id="btnCopyApiKey" title="Salin ke clipboard">
               <i class="ri-file-copy-line"></i>
             </button>
@@ -795,7 +809,7 @@ $apiBaseUrl = site_url('api/v1/settings');
             </div>
             <div class="col-6">
               <label for="createBasicExpires" class="form-label">Masa Berlaku</label>
-              <input type="datetime-local" class="form-control" id="createBasicExpires">
+              <input type="datetime-local" class="form-control" id="createBasicExpires" placeholder="Kosongkan bila tanpa batas">
             </div>
           </div>
           <div class="mb-0">
@@ -827,11 +841,11 @@ $apiBaseUrl = site_url('api/v1/settings');
         <div class="modal-body">
           <div class="mb-3">
             <label class="form-label">Username</label>
-            <input type="text" class="form-control font-monospace bg-light" id="editBasicUsernameDisplay" readonly>
+            <input type="text" class="form-control font-monospace bg-light" id="editBasicUsernameDisplay" placeholder="Username" readonly>
           </div>
           <div class="mb-3">
             <label for="editBasicLabel" class="form-label">Label Deskripsi</label>
-            <input type="text" class="form-control" id="editBasicLabel" maxlength="100">
+            <input type="text" class="form-control" id="editBasicLabel" maxlength="100" placeholder="Contoh: Integrasi Pembayaran Bank">
           </div>
           <div class="row g-3 mb-3">
             <div class="col-6">
@@ -844,12 +858,12 @@ $apiBaseUrl = site_url('api/v1/settings');
             </div>
             <div class="col-6">
               <label for="editBasicExpires" class="form-label">Masa Berlaku</label>
-              <input type="datetime-local" class="form-control" id="editBasicExpires">
+              <input type="datetime-local" class="form-control" id="editBasicExpires" placeholder="Kosongkan bila tanpa batas">
             </div>
           </div>
           <div class="mb-0">
             <label for="editBasicScopes" class="form-label">Hak Akses (Scopes)</label>
-            <input type="text" class="form-control" id="editBasicScopes">
+            <input type="text" class="form-control" id="editBasicScopes" placeholder="* atau brand.read, users.read">
           </div>
         </div>
         <div class="modal-footer">
@@ -911,12 +925,12 @@ $apiBaseUrl = site_url('api/v1/settings');
         </div>
         <div class="mb-3">
           <label class="form-label fw-semibold">Username</label>
-          <input type="text" class="form-control font-monospace" id="displayBasicUsername" readonly>
+          <input type="text" class="form-control font-monospace" id="displayBasicUsername" placeholder="Username" readonly>
         </div>
         <div class="mb-3">
           <label class="form-label fw-semibold">Password</label>
           <div class="input-group">
-            <input type="text" class="form-control font-monospace" id="displayBasicPassword" readonly>
+            <input type="text" class="form-control font-monospace" id="displayBasicPassword" placeholder="Password" readonly>
             <button type="button" class="btn btn-outline-secondary" id="btnCopyBasicPassword" title="Salin password">
               <i class="ri-file-copy-line"></i>
             </button>

@@ -16,11 +16,14 @@
       <div><strong>Boleh dibuka</strong> menentukan menu tampil atau tidak. <strong>Hal yang boleh dilakukan</strong> menentukan tombol yang tampil di dalam menu, misalnya Tambah, Ubah, Hapus, atau Ekspor.</div>
     </div>
     <div class="row g-3 align-items-end mb-4">
-      <div class="col-lg-4">
+      <div class="col-12 col-md-6 col-lg-4">
         <label class="form-label fw-semibold" for="privilegesGroup">Kelompok pengguna</label>
-        <select id="privilegesGroup" class="form-select"></select>
+        <div class="input-group">
+          <span class="input-group-text"><i class="ph-duotone ph-users-three"></i></span>
+          <select id="privilegesGroup" class="form-select" aria-label="Kelompok pengguna"></select>
+        </div>
       </div>
-      <div class="col-lg-8">
+      <div class="col-12 col-md-6 col-lg-8">
         <div class="d-flex flex-wrap gap-2 justify-content-lg-end">
           <button id="allowAllMenus" class="btn btn-outline-secondary btn-sm" type="button">Bolehkan semua fitur</button>
           <button id="clearAllMenus" class="btn btn-outline-secondary btn-sm" type="button">Matikan semua fitur</button>

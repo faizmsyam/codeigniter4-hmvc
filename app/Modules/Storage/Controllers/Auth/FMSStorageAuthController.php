@@ -54,9 +54,7 @@ final class FMSStorageAuthController extends FMSController
         $password = (string) $this->request->getPost('password');
 
         if (! is_array($user) || (string) ($user['status'] ?? '') !== 'active' || password_get_info((string) ($user['password_hash'] ?? ''))['algo'] === 0 || ! password_verify($password, (string) ($user['password_hash'] ?? ''))) {
-            $next = (string) $this->request->getPost('next');
-            $suffix = $next !== '' ? '?next=' . rawurlencode($next) : '';
-            return redirect()->to(site_url('fms-storage/login') . $suffix)->with('storage_error', 'Username atau password salah.');
+            return redirect()->to(site_url('fms-storage/login'))->with('storage_error', 'Username atau password salah.');
         }
 
         $model->update((int) $user['id'], [

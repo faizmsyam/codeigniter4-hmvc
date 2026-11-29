@@ -7,6 +7,13 @@
   --fms-storage-border: var(--default-border, #e2e8ee);
   --fms-storage-input: var(--form-control-bg, #ffffff);
   --fms-storage-ease: cubic-bezier(.22, .61, .36, 1);
+  /* Warna teks brand yang lolos kontras WCAG AA (>= 4.5:1) di atas surface terang */
+  --fms-storage-primary-text: color-mix(in srgb, rgb(var(--primary-rgb)) 60%, #000);
+  --fms-storage-secondary-text: color-mix(in srgb, rgb(var(--secondary-rgb)) 60%, #000);
+  --fms-storage-success-text: color-mix(in srgb, rgb(var(--success-rgb)) 60%, #000);
+  --fms-storage-danger-text: color-mix(in srgb, rgb(var(--danger-rgb)) 60%, #000);
+  --fms-storage-warning-text: color-mix(in srgb, rgb(var(--warning-rgb)) 60%, #000);
+  --fms-storage-info-text: color-mix(in srgb, rgb(var(--info-rgb)) 55%, #000);
 }
 
 html[data-theme-mode="dark"] {
@@ -17,6 +24,12 @@ html[data-theme-mode="dark"] {
   --fms-storage-muted: var(--text-muted, rgba(255, 255, 255, .5));
   --fms-storage-border: var(--default-border, rgba(255, 255, 255, .1));
   --fms-storage-input: var(--form-control-bg, rgb(15, 21, 31));
+  --fms-storage-primary-text: color-mix(in srgb, rgb(var(--primary-rgb)) 65%, #fff);
+  --fms-storage-secondary-text: rgb(var(--secondary-rgb));
+  --fms-storage-success-text: rgb(var(--success-rgb));
+  --fms-storage-danger-text: rgb(var(--danger-rgb));
+  --fms-storage-warning-text: rgb(var(--warning-rgb));
+  --fms-storage-info-text: rgb(var(--info-rgb));
 }
 
 html[data-storage-auth="true"] body,
@@ -61,6 +74,80 @@ html[data-theme-mode="dark"] .fms-storage-shell .bg-light,
 html[data-theme-mode="dark"] .fms-storage-shell .bg-light-subtle,
 html[data-theme-mode="dark"] .fms-storage-shell .bg-body-secondary {
   color: var(--fms-storage-text) !important;
+}
+
+/* Label & badge: Bootstrap *-subtle / bg-body-secondary berwarna terang tetap
+   (tanpa data-bs-theme), jadi diikat ke token storage agar terbaca di light & dark */
+.fms-storage-shell .text-success,
+.fms-storage-auth .text-success {
+  color: var(--fms-storage-success-text) !important;
+}
+
+.fms-storage-shell .text-danger,
+.fms-storage-auth .text-danger {
+  color: var(--fms-storage-danger-text) !important;
+}
+
+.fms-storage-shell .text-primary,
+.fms-storage-auth .text-primary {
+  color: var(--fms-storage-primary-text) !important;
+}
+
+.fms-storage-shell .badge.bg-body-secondary,
+.fms-storage-shell .badge.bg-secondary-subtle,
+.fms-storage-shell .badge.bg-light {
+  background-color: var(--fms-storage-surface-subtle) !important;
+  color: var(--fms-storage-text) !important;
+  border: 1px solid var(--fms-storage-border);
+}
+
+.fms-storage-shell .badge.bg-primary-subtle {
+  background-color: rgba(var(--primary-rgb), .14) !important;
+  color: var(--fms-storage-primary-text) !important;
+}
+
+.fms-storage-shell .badge.bg-success-subtle {
+  background-color: rgba(var(--success-rgb), .14) !important;
+  color: var(--fms-storage-success-text) !important;
+}
+
+.fms-storage-shell .badge.bg-warning-subtle {
+  background-color: rgba(var(--warning-rgb), .16) !important;
+  color: var(--fms-storage-warning-text) !important;
+}
+
+.fms-storage-shell .badge.bg-danger-subtle {
+  background-color: rgba(var(--danger-rgb), .14) !important;
+  color: var(--fms-storage-danger-text) !important;
+}
+
+.fms-storage-shell .badge.bg-danger {
+  background-color: color-mix(in srgb, rgb(var(--danger-rgb)) 75%, #000) !important;
+  color: #fff !important;
+}
+
+/* Tombol outline: teks warna brand mentah terlalu pucat, state hover/aktif tetap dari template */
+.fms-storage-shell .btn-outline-primary:not(:hover):not(:active):not(:focus):not(.active),
+.fms-storage-auth .btn-outline-primary:not(:hover):not(:active):not(:focus):not(.active) {
+  color: var(--fms-storage-primary-text);
+}
+
+.fms-storage-shell .btn-outline-secondary:not(:hover):not(:active):not(:focus):not(.active),
+.fms-storage-auth .btn-outline-secondary:not(:hover):not(:active):not(:focus):not(.active) {
+  color: var(--fms-storage-secondary-text);
+}
+
+.fms-storage-shell .btn-outline-danger:not(:hover):not(:active):not(:focus):not(.active) {
+  color: var(--fms-storage-danger-text);
+}
+
+.fms-storage-shell .btn-outline-info:not(:hover):not(:active):not(:focus):not(.active) {
+  color: var(--fms-storage-info-text);
+}
+
+.fms-storage-shell code,
+.fms-storage-auth code {
+  color: var(--fms-storage-primary-text);
 }
 
 .fms-storage-auth main,
@@ -232,6 +319,11 @@ html[data-theme-mode="dark"] .fms-storage-shell .bg-body-secondary {
   min-width: 0;
 }
 
+/* Kolom flex utama wajib bisa menyusut agar tabel lebar scroll di .table-responsive, bukan melebarkan halaman */
+.fms-storage-shell .fms-storage-main {
+  min-width: 0;
+}
+
 /* Breadcrumb folder di dalam Object Browser */
 .fms-storage-shell #fmsStorageBreadcrumb {
   display: none;
@@ -321,12 +413,27 @@ html[data-theme-mode="dark"] .fms-storage-shell .bg-body-secondary {
   border-bottom: 1px solid var(--fms-storage-border);
 }
 
-.fms-storage-toolbar-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: .75rem;
+/* Header kartu (judul + tombol): boleh turun baris di layar sempit, judul tidak terdesak */
+.fms-storage-shell .card-header.d-flex {
   flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.fms-storage-shell .card-header.d-flex > div {
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.fms-storage-shell .card.custom-card .fms-storage-toolbar-head {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: .75rem;
+}
+
+.fms-storage-toolbar-title {
+  min-width: 0;
 }
 
 .fms-storage-toolbar-actions {
@@ -337,12 +444,19 @@ html[data-theme-mode="dark"] .fms-storage-shell .bg-body-secondary {
 }
 
 .fms-storage-search {
-  width: 240px;
-  max-width: 100%;
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 360px;
 }
 
 .fms-storage-sort {
-  width: 150px;
+  flex: 0 0 170px;
+  width: 170px;
+}
+
+.fms-storage-search .form-control,
+.fms-storage-sort .form-select {
+  min-width: 0;
 }
 
 .fms-storage-shell .fms-storage-icon-btn,
@@ -479,36 +593,10 @@ html[data-theme-mode="dark"] .fms-storage-shell .bg-body-secondary {
 
 /* ============================== RESPONSIVE ============================== */
 
-/* Tablet (<=991.98px): toolbar bertumpuk rapi, search lebih fleksibel */
+/* Tablet (<=991.98px): search mengisi sisa baris, nama object lebih pendek */
 @media (max-width: 991.98px) {
-  .fms-storage-toolbar-head {
-    flex-direction: column;
-    align-items: stretch;
-    gap: .6rem;
-  }
-
-  .fms-storage-toolbar-actions {
-    display: grid;
-    grid-template-columns: 1fr auto auto;
-    align-items: center;
-    gap: .5rem;
-    width: 100%;
-  }
-
-  .fms-storage-toolbar-actions .fms-storage-search {
-    grid-column: 1 / -1;
-    width: 100%;
-  }
-
-  .fms-storage-toolbar-actions .fms-storage-sort {
-    width: 100%;
-    grid-column: 1;
-  }
-
-  .fms-storage-toolbar-actions .fms-storage-upload,
-  .fms-storage-toolbar-actions .fms-storage-newfolder {
-    justify-content: center;
-    width: 100%;
+  .fms-storage-search {
+    max-width: none;
   }
 
   .fms-storage-shell .fms-storage-row-name {
@@ -520,32 +608,27 @@ html[data-theme-mode="dark"] .fms-storage-shell .bg-body-secondary {
   }
 }
 
-/* Mobile (<=767.98px): satu kolom, tombol full width, target sentuh besar */
+/* Mobile (<=767.98px): target sentuh minimal 36px */
 @media (max-width: 767.98px) {
   .fms-storage-shell .fms-storage-row-name {
     max-width: 150px;
   }
 
-  .fms-storage-search,
-  .fms-storage-sort {
-    width: 100%;
+  .fms-storage-shell .btn-sm,
+  .fms-storage-shell .input-group-sm > .form-control,
+  .fms-storage-shell .input-group-sm > .form-select,
+  .fms-storage-shell .input-group-sm > .input-group-text {
+    min-height: 36px;
   }
 
-  .fms-storage-toolbar-actions {
-    grid-template-columns: 1fr 1fr;
+  .fms-storage-shell .fms-storage-header .btn-sm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
   }
 
-  .fms-storage-toolbar-actions .fms-storage-search,
-  .fms-storage-toolbar-actions .fms-storage-sort {
-    grid-column: 1 / -1;
-  }
-
-  .fms-storage-toolbar-actions .fms-storage-icon-btn {
-    width: 100%;
-    height: 38px;
-    min-width: 38px;
-  }
-
+  .fms-storage-shell .fms-storage-icon-btn,
   .fms-storage-shell .fms-storage-list-action {
     width: 36px;
     height: 36px;
@@ -580,8 +663,30 @@ html[data-theme-mode="dark"] .fms-storage-shell .bg-body-secondary {
   }
 }
 
-/* Mobile kecil (<=575.98px): rapatkan, sembunyikan kolom sekunder */
+/* Mobile kecil (<=575.98px): search penuh, baris sort + refresh, baris upload + folder */
 @media (max-width: 575.98px) {
+  .fms-storage-toolbar-actions .fms-storage-search {
+    flex: 1 1 100%;
+    order: 0;
+  }
+
+  .fms-storage-toolbar-actions .fms-storage-sort {
+    flex: 1 1 calc(100% - 36px - .5rem);
+    width: auto;
+    order: 1;
+  }
+
+  .fms-storage-toolbar-actions .fms-storage-icon-btn {
+    order: 2;
+  }
+
+  .fms-storage-toolbar-actions .fms-storage-upload,
+  .fms-storage-toolbar-actions .fms-storage-newfolder {
+    flex: 1 1 40%;
+    justify-content: center;
+    order: 3;
+  }
+
   .fms-storage-shell .fms-storage-row-name {
     max-width: 110px;
   }
@@ -600,12 +705,6 @@ html[data-theme-mode="dark"] .fms-storage-shell .bg-body-secondary {
     padding: .45rem .35rem;
   }
 
-  .fms-storage-shell .fms-storage-list-action {
-    width: 32px;
-    height: 32px;
-    min-width: 32px;
-  }
-
   .fms-storage-shell .fms-storage-list-action i {
     font-size: 16px;
   }
@@ -620,10 +719,6 @@ html[data-theme-mode="dark"] .fms-storage-shell .bg-body-secondary {
 @media (min-width: 1400px) {
   .fms-storage-shell .fms-storage-toolbar-actions {
     gap: .6rem;
-  }
-
-  .fms-storage-search {
-    width: 300px;
   }
 }
 
@@ -733,5 +828,5 @@ html[data-theme-mode="dark"] .fms-storage-shell .bg-body-secondary {
 .fms-storage-shell .fms-storage-mime-item .form-check-input { margin-top: .25rem; flex: none; }
 .fms-storage-shell .fms-storage-mime-item .form-check-label { display: flex; flex-direction: column; line-height: 1.25; cursor: pointer; }
 .fms-storage-shell .fms-storage-mime-label { font-weight: 700; color: var(--fms-storage-text); font-size: .86rem; }
-.fms-storage-shell .fms-storage-mime-item .fms-storage-code { font-size: .72rem; color: var(--primary-color); background: none; padding: 0; }
+.fms-storage-shell .fms-storage-mime-item .fms-storage-code { font-size: .72rem; color: var(--fms-storage-primary-text); background: none; padding: 0; word-break: break-all; }
 .fms-storage-shell .fms-storage-mime-item small { font-size: .68rem; }

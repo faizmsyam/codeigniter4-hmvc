@@ -16,14 +16,14 @@
             <label class="form-label" for="fmsStorageCurrentPassword">Password saat ini</label>
             <div class="input-group">
               <input class="form-control" id="fmsStorageCurrentPassword" name="current_password" type="password" placeholder="Password saat ini" required>
-              <button class="btn btn-outline-secondary" type="button" data-fms-password-toggle="fmsStorageCurrentPassword" aria-label="Tampilkan password"><i class="ph-duotone ph-eye"></i></button>
+              <button class="btn btn-outline-light" type="button" data-fms-password-toggle="fmsStorageCurrentPassword" aria-label="Tampilkan password"><i class="ph-duotone ph-eye"></i></button>
             </div>
           </div>
           <div class="mb-3">
             <label class="form-label" for="fmsStorageNewPassword">Password baru</label>
             <div class="input-group">
               <input class="form-control" id="fmsStorageNewPassword" name="new_password" type="password" minlength="12" placeholder="Password baru, minimal 12 karakter" required>
-              <button class="btn btn-outline-secondary" type="button" data-fms-password-toggle="fmsStorageNewPassword" aria-label="Tampilkan password"><i class="ph-duotone ph-eye"></i></button>
+              <button class="btn btn-outline-light" type="button" data-fms-password-toggle="fmsStorageNewPassword" aria-label="Tampilkan password"><i class="ph-duotone ph-eye"></i></button>
             </div>
           </div>
           <button class="btn btn-primary" type="submit">Simpan Password</button>
@@ -120,7 +120,7 @@
         <div id="fmsStorageMimeList" class="fms-storage-mime-list" role="group" aria-label="Daftar MIME">
           <div class="text-center text-muted py-3"><span class="spinner-border spinner-border-sm me-2"></span>Memuat...</div>
         </div>
-        <div class="d-flex align-items-center gap-2 mt-3">
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
           <button class="btn btn-primary btn-sm" type="button" id="fmsStorageMimeSave"><i class="ph-duotone ph-floppy-disk me-1"></i>Simpan MIME</button>
           <button class="btn btn-outline-secondary btn-sm" type="button" id="fmsStorageMimeAll">Pilih semua</button>
           <button class="btn btn-outline-secondary btn-sm" type="button" id="fmsStorageMimeNone">Kosongkan</button>

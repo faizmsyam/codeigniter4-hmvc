@@ -30,30 +30,34 @@ $can = static fn(string $permission): bool => in_array('*', $permissions, true) 
     <div class="row g-3" id="menuSummaryRow"></div>
   </div>
 
-  <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
-    <div class="w-100 w-sm-auto">
-      <div class="d-flex flex-column flex-sm-row gap-2">
-        <div class="w-100">
+  <div class="card-header fms-filter-bar">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-md-6 col-xl-5">
+        <div class="input-group">
+          <span class="input-group-text"><i class="ph-duotone ph-magnifying-glass"></i></span>
           <input type="search" class="form-control"
-            id="menuSearch" placeholder="Cari nama atau URL...">
+            id="menuSearch" placeholder="Cari nama atau URL..." aria-label="Cari menu">
         </div>
-        <div class="w-100">
-          <select class="form-control form-select" id="menuStatusFilter">
+      </div>
+      <div class="col-12 col-md-6 col-xl-3">
+        <div class="input-group">
+          <span class="input-group-text"><i class="ph-duotone ph-funnel"></i></span>
+          <select class="form-select" id="menuStatusFilter" aria-label="Filter status">
             <option value="">Semua status</option>
             <option value="1">Aktif</option>
             <option value="0">Nonaktif</option>
           </select>
         </div>
       </div>
-    </div>
-    <div class="w-100 w-sm-auto">
-      <div class="d-flex flex-column flex-sm-row gap-2">
-        <button type="button" class="btn btn-teal-light btn-border-start btn-glare w-100 w-sm-auto" id="btnExpandAll">
-          <i class="ri-arrow-down-s-line me-1"></i>Expand
-        </button>
-        <button type="button" class="btn btn-teal-light btn-border-start btn-glare w-100 w-sm-auto" id="btnCollapseAll">
-          <i class="ri-arrow-up-s-line me-1"></i>Collapse
-        </button>
+      <div class="col-6 col-md-4 col-xl-3 ms-xl-auto">
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-teal-light btn-border-start btn-glare w-100" id="btnExpandAll">
+            <i class="ri-arrow-down-s-line me-1"></i>Expand
+          </button>
+          <button type="button" class="btn btn-teal-light btn-border-start btn-glare w-100" id="btnCollapseAll">
+            <i class="ri-arrow-up-s-line me-1"></i>Collapse
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -737,7 +741,7 @@ $can = static fn(string $permission): bool => in_array('*', $permissions, true) 
       if (CAN_REORDER) {
         reorderControls = '<div class="btn-group btn-group-sm" role="group">' +
           '<button type="button" class="btn btn-outline-light text-dark btn-move-up" data-id="' + node.id + '" data-parent="' + (node.id_parent || '') + '" title="Pindah ke Atas"><i class="ri-arrow-up-s-line"></i></button>' +
-          '<input type="number" class="form-control form-control-sm text-center menu-position-input px-1" style="width:48px" value="' + (node.position || 0) + '" data-id="' + node.id + '" data-hash="' + (node.hash || node.id) + '">' +
+          '<input type="number" class="form-control form-control-sm text-center menu-position-input px-1" style="width:48px" placeholder="0" aria-label="Urutan" value="' + (node.position || 0) + '" data-id="' + node.id + '" data-hash="' + (node.hash || node.id) + '">' +
           '<button type="button" class="btn btn-outline-light text-dark btn-move-down" data-id="' + node.id + '" data-parent="' + (node.id_parent || '') + '" title="Pindah ke Bawah"><i class="ri-arrow-down-s-line"></i></button>' +
           '</div>';
       } else {

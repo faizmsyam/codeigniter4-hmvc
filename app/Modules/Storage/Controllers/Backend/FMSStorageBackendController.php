@@ -14,8 +14,10 @@ final class FMSStorageBackendController extends FMSController
         $this->fmsLink($this->assetBasePath.'/css/styles.css');
         $this->fmsLink($this->assetBasePath.'/css/icons.css');
         $this->fmsLink($this->assetBasePath.'/css/phosphor-duotone.css');
+        $this->fmsLink($this->assetBasePath.'/libs/fms-select2/css/fms-select2.min.css');
         $this->fmsLink($this->assetBasePath.'/css/storage.css');
         $this->fmsScript($this->assetBasePath.'/libs/bootstrap/js/bootstrap.bundle.min.js');
+        $this->fmsScript($this->assetBasePath.'/libs/fms-select2/js/fms-select2.min.js');
         $this->fmsScript($this->assetBasePath.'/js/fms.js');
         $this->fmsBottomScript($this->assetBasePath.'/js/storage.js');
 

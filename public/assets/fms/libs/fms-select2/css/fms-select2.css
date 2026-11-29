@@ -52,7 +52,7 @@
     display: block;
     width: 100%;
     min-height: 2.375rem;
-    padding: 0.5rem 4.25rem 0.5rem 0.75rem;
+    padding: 0.5rem 2.5rem 0.5rem 0.75rem;
     overflow: hidden;
     position: relative;
     white-space: nowrap;
@@ -133,7 +133,7 @@
     width: 12px;
     height: 12px;
     position: absolute;
-    right: 2.5rem;
+    right: 2.2rem;
     top: 50%;
     transform: translateY(-50%);
     font-size: 1px;
@@ -608,4 +608,47 @@
     background-color: var(--primary-color);
     background-image: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6));
     color: #fff !important;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Bootstrap input-group, ukuran kecil, dan status invalid            */
+/* ------------------------------------------------------------------ */
+
+.input-group > .fms-select2-container {
+    position: relative;
+    flex: 1 1 auto;
+    width: 1% !important;
+    min-width: 0;
+}
+
+.input-group > .fms-select2-container > .fms-select2-selection {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+.input-group > .fms-select2-container:not(:last-child) > .fms-select2-selection {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.input-group > .fms-select2-container--open {
+    z-index: 5;
+}
+
+.fms-select2-container--sm .fms-select2-selection--single,
+.input-group-sm > .fms-select2-container .fms-select2-selection--single {
+    min-height: calc(1.5em + 0.5rem + 2px);
+    padding: 0.25rem 2.2rem 0.25rem 0.8rem;
+    font-size: 0.8rem;
+    border-radius: 0.25rem;
+}
+
+.fms-select2-container--sm .fms-select2-dropdown,
+.input-group-sm > .fms-select2-container .fms-select2-dropdown {
+    font-size: 0.8rem;
+}
+
+.fms-select2-container.is-invalid .fms-select2-selection--single,
+.fms-select2-container.is-invalid .fms-select2-selection--multiple {
+    border-color: rgb(var(--danger-rgb, 220, 53, 69));
 }

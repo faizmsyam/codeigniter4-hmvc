@@ -19,15 +19,15 @@ $can = static fn (string $permission): bool => in_array('*', $permissions, true)
           </div>
           <div class="col-md-6">
             <label class="form-label" for="fmsUploadFolder">Folder</label>
-            <input type="text" class="form-control" id="fmsUploadFolder" name="folder" value="fms_images" pattern="fms_[a-z0-9_-]+" required>
+            <input type="text" class="form-control" id="fmsUploadFolder" name="folder" value="fms_images" pattern="fms_[a-z0-9_\-]+" title="Diawali fms_, hanya huruf kecil, angka, garis bawah, dan strip." placeholder="Contoh: fms_images" required>
           </div>
           <div class="col-md-6">
             <label class="form-label" for="fmsUploadOwnerType">Jenis Pemilik</label>
-            <input type="text" class="form-control" id="fmsUploadOwnerType" name="owner_type" maxlength="64" required>
+            <input type="text" class="form-control" id="fmsUploadOwnerType" name="owner_type" maxlength="64" placeholder="Contoh: user" required>
           </div>
           <div class="col-md-6">
             <label class="form-label" for="fmsUploadOwnerIdentifier">ID Pemilik</label>
-            <input type="number" min="1" class="form-control" id="fmsUploadOwnerIdentifier" name="owner_id" required>
+            <input type="number" min="1" class="form-control" id="fmsUploadOwnerIdentifier" name="owner_id" placeholder="Contoh: 1" required>
           </div>
         </div>
         <?php if ($can('uploads.create')): ?>

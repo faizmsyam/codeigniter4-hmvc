@@ -29,14 +29,18 @@ $baseUrl = site_url('api/v1/users');
     <div class="row g-3" id="usersSummaryRow"></div>
   </div>
 
-  <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
-    <div class="w-100 w-sm-auto">
-      <div class="d-flex flex-column flex-sm-row gap-2">
-        <div class="w-100">
-          <input type="search" class="form-control" id="userSearch" placeholder="Cari username, email, nama...">
+  <div class="card-header fms-filter-bar">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-md-6 col-xl-5">
+        <div class="input-group">
+          <span class="input-group-text"><i class="ph-duotone ph-magnifying-glass"></i></span>
+          <input type="search" class="form-control" id="userSearch" placeholder="Cari username, email, nama..." aria-label="Cari user">
         </div>
-        <div class="w-100">
-          <select class="form-control form-select" id="userStatusFilter">
+      </div>
+      <div class="col-12 col-md-6 col-xl-3">
+        <div class="input-group">
+          <span class="input-group-text"><i class="ph-duotone ph-funnel"></i></span>
+          <select class="form-select" id="userStatusFilter" aria-label="Filter status">
             <option value="">Semua status</option>
             <option value="active">Aktif</option>
             <option value="inactive">Nonaktif</option>
@@ -45,16 +49,16 @@ $baseUrl = site_url('api/v1/users');
           </select>
         </div>
       </div>
-    </div>
-    <div class="w-100 w-sm-auto">
-      <div class="d-flex align-items-center gap-2">
-        <label for="usersPerPage" class="text-muted small text-nowrap mb-0">Baris:</label>
-        <select id="usersPerPage" class="form-select form-select-sm" style="width:75px">
-          <option value="10">10</option>
-          <option value="25">25</option>
-          <option value="50">50</option>
-          <option value="100">100</option>
-        </select>
+      <div class="col-6 col-md-4 col-xl-2 ms-xl-auto">
+        <div class="input-group fms-filter-per-page">
+          <span class="input-group-text" title="Baris per halaman"><i class="ph-duotone ph-list-numbers"></i></span>
+          <select id="usersPerPage" class="form-select" aria-label="Baris per halaman">
+            <option value="10">10</option>
+            <option value="25">25</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </div>
       </div>
     </div>
   </div>

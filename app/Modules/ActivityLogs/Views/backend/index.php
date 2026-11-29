@@ -20,19 +20,24 @@ $can = static fn(string $permission): bool => in_array('*', $permissions, true) 
             </div>
           </div>
         </div>
-        <div class="card-header d-flex flex-column flex-sm-row justify-content-end gap-2">
-          <div class="w-100 w-sm-auto">
-            <input type="text" class="form-control" id="activityLogsDateRange" placeholder="Search By Date Range">
-          </div>
-          <div class="w-100 w-sm-auto">
-            <div class="input-group">
-              <span class="input-group-text">Baris</span>
-              <select id="activityLogsLimit" class="form-select">
-                <option value="10" selected>10</option>
-                <option value="25">25</option>
-                <option value="50">50</option>
-                <option value="100">100</option>
-              </select>
+        <div class="card-header fms-filter-bar">
+          <div class="row g-2 align-items-center">
+            <div class="col-12 col-md-8 col-xl-3">
+              <div class="input-group">
+                <span class="input-group-text"><i class="ph-duotone ph-calendar-blank"></i></span>
+                <input type="text" class="form-control" id="activityLogsDateRange" placeholder="Search By Date Range" aria-label="Rentang tanggal">
+              </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2 ms-xl-auto">
+              <div class="input-group fms-filter-per-page">
+                <span class="input-group-text" title="Baris per halaman"><i class="ph-duotone ph-list-numbers"></i></span>
+                <select id="activityLogsLimit" class="form-select" aria-label="Baris per halaman">
+                  <option value="10" selected>10</option>
+                  <option value="25">25</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                </select>
+              </div>
             </div>
           </div>
         </div>

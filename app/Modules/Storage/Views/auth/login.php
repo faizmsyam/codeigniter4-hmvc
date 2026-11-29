@@ -18,9 +18,9 @@
       <form method="post" action="<?= esc(site_url('fms-storage/login'), 'attr') ?>">
         <?= csrf_field() ?>
         <input type="hidden" name="next" value="<?= esc((string) ($next ?? ''), 'attr') ?>">
-        <div class="mb-3"><label class="form-label" for="identifier">Username / Email</label><input class="form-control" id="identifier" name="identifier" required autocomplete="username"></div>
+        <div class="mb-3"><label class="form-label" for="identifier">Username / Email</label><input class="form-control" id="identifier" name="identifier" placeholder="Masukkan username atau email" required autocomplete="username"></div>
         <div class="mb-4"><label class="form-label" for="password">Password</label>
-          <div class="input-group"><input class="form-control" type="password" id="password" name="password" required autocomplete="current-password"><button class="btn btn-outline-secondary" type="button" data-fms-password-toggle="password" aria-label="Tampilkan password"><i class="ph-duotone ph-eye"></i></button></div>
+          <div class="input-group"><input class="form-control" type="password" id="password" name="password" placeholder="Masukkan password" required autocomplete="current-password"><button class="btn btn-outline-light" type="button" data-fms-password-toggle="password" aria-label="Tampilkan password"><i class="ph-duotone ph-eye"></i></button></div>
         </div>
         <button class="btn btn-primary w-100" type="submit">Masuk ke Storage</button>
       </form>

@@ -110,7 +110,7 @@
 
         <div class="card-header py-2">
           <div class="row g-2 w-100 align-items-center">
-            <div class="col-md-6">
+            <div class="col-12 col-md-6">
               <div class="input-group input-group-sm">
                 <span class="input-group-text"><i class="ph-duotone ph-magnifying-glass"></i></span>
                 <input type="search" class="form-control" id="logSearch" placeholder="Cari dalam isi log..." disabled>
@@ -119,15 +119,18 @@
                 </button>
               </div>
             </div>
-            <div class="col-md-3">
-              <select class="form-select form-select-sm" id="logLineLimit" disabled>
-                <option value="100">100 baris</option>
-                <option value="500" selected>500 baris</option>
-                <option value="1000">1.000 baris</option>
-                <option value="5000">5.000 baris</option>
-              </select>
+            <div class="col-12 col-sm-6 col-md-3">
+              <div class="input-group input-group-sm">
+                <span class="input-group-text"><i class="ph-duotone ph-list-numbers"></i></span>
+                <select class="form-select" id="logLineLimit" aria-label="Jumlah baris" disabled>
+                  <option value="100">100 baris</option>
+                  <option value="500" selected>500 baris</option>
+                  <option value="1000">1.000 baris</option>
+                  <option value="5000">5.000 baris</option>
+                </select>
+              </div>
             </div>
-            <div class="col-md-3 text-md-end">
+            <div class="col-12 col-sm-6 col-md-3 text-md-end">
               <span class="badge bg-light text-dark border" id="logLineCount">0 baris</span>
             </div>
           </div>

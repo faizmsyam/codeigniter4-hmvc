@@ -105,17 +105,17 @@ $activityLogDetailUrl = (string) ($activityLogDetailUrl ?? $activityLogUrl);
                     <div class="row g-3">
                       <div class="col-md-6">
                         <label for="prof_username" class="form-label fs-13 text-muted">Username</label>
-                        <input type="text" class="form-control" id="prof_username" readonly disabled>
+                        <input type="text" class="form-control" id="prof_username" placeholder="Username" readonly disabled>
                         <div class="form-text fs-11">Username digunakan untuk masuk dan tidak dapat diubah sendiri.</div>
                       </div>
                       <div class="col-md-6">
                         <label for="prof_fullName" class="form-label fs-13 text-muted">Nama Lengkap</label>
-                        <input type="text" class="form-control" id="prof_fullName" readonly disabled>
+                        <input type="text" class="form-control" id="prof_fullName" placeholder="Nama lengkap" readonly disabled>
                         <div class="form-text fs-11">Nama Lengkap tidak dapat diubah sendiri.</div>
                       </div>
                       <div class="col-md-6">
                         <label for="prof_email" class="form-label fs-13 text-muted">Alamat Email</label>
-                        <input type="email" class="form-control" id="prof_email" name="email" required>
+                        <input type="email" class="form-control" id="prof_email" name="email" placeholder="nama@domain.com" required>
                         <div class="form-text fs-11" id="profEmailHint">Email yang sudah terverifikasi tidak dapat diubah.</div>
                       </div>
                       <div class="col-md-6">
@@ -143,14 +143,14 @@ $activityLogDetailUrl = (string) ($activityLogDetailUrl ?? $activityLogUrl);
                       <div class="mb-3">
                         <label for="current_password" class="form-label fs-13 text-muted">Kata Sandi Saat Ini</label>
                         <div class="input-group">
-                          <input type="password" class="form-control" id="current_password" name="current_password" required autocomplete="current-password">
+                          <input type="password" class="form-control" id="current_password" name="current_password" placeholder="Masukkan kata sandi saat ini" required autocomplete="current-password">
                           <button class="btn btn-outline-light border text-muted" type="button" data-toggle-password="current_password"><i class="ti ti-eye"></i></button>
                         </div>
                       </div>
                       <div class="mb-3">
                         <label for="new_password" class="form-label fs-13 text-muted">Kata Sandi Baru</label>
                         <div class="input-group">
-                          <input type="password" class="form-control" id="new_password" name="new_password" required autocomplete="new-password">
+                          <input type="password" class="form-control" id="new_password" name="new_password" placeholder="Minimal 12 karakter" required autocomplete="new-password">
                           <button class="btn btn-outline-light border text-muted" type="button" data-toggle-password="new_password"><i class="ti ti-eye"></i></button>
                         </div>
                         <div class="form-text fs-11">Minimal 12 karakter, mengandung huruf besar, huruf kecil, angka, dan simbol.</div>
@@ -158,7 +158,7 @@ $activityLogDetailUrl = (string) ($activityLogDetailUrl ?? $activityLogUrl);
                       <div class="mb-3">
                         <label for="confirm_password" class="form-label fs-13 text-muted">Konfirmasi Kata Sandi Baru</label>
                         <div class="input-group">
-                          <input type="password" class="form-control" id="confirm_password" name="confirm_password" required autocomplete="new-password">
+                          <input type="password" class="form-control" id="confirm_password" name="confirm_password" placeholder="Ulangi kata sandi baru" required autocomplete="new-password">
                           <button class="btn btn-outline-light border text-muted" type="button" data-toggle-password="confirm_password"><i class="ti ti-eye"></i></button>
                         </div>
                       </div>
@@ -233,16 +233,25 @@ $activityLogDetailUrl = (string) ($activityLogDetailUrl ?? $activityLogUrl);
                 </div>
                 <button type="button" class="btn btn-secondary btn-glare btn-wave label-btn" id="profileActivityRefresh"><i class="ri-refresh-line label-btn-icon me-2"></i>Refresh</button>
               </div>
-              <div class="card-header border-bottom flex-wrap gap-2">
-                <div class="input-group" style="max-width: 320px;">
-                  <span class="input-group-text"><i class="ri-search-line"></i></span>
-                  <input type="search" class="form-control" id="profileActivitySearch" placeholder="Cari aktivitas...">
+              <div class="card-header border-bottom fms-filter-bar">
+                <div class="row g-2 align-items-center">
+                  <div class="col-12 col-md-8 col-xl-7">
+                    <div class="input-group">
+                      <span class="input-group-text"><i class="ph-duotone ph-magnifying-glass"></i></span>
+                      <input type="search" class="form-control" id="profileActivitySearch" placeholder="Cari aktivitas..." aria-label="Cari aktivitas">
+                    </div>
+                  </div>
+                  <div class="col-6 col-md-4 col-xl-2">
+                    <div class="input-group fms-filter-per-page">
+                      <span class="input-group-text" title="Baris per halaman"><i class="ph-duotone ph-list-numbers"></i></span>
+                      <select class="form-select" id="profileActivityLimit" aria-label="Baris per halaman">
+                        <option value="10">10 baris</option>
+                        <option value="25" selected>25 baris</option>
+                        <option value="50">50 baris</option>
+                      </select>
+                    </div>
+                  </div>
                 </div>
-                <select class="form-select" id="profileActivityLimit" style="width: auto;">
-                  <option value="10">10 baris</option>
-                  <option value="25" selected>25 baris</option>
-                  <option value="50">50 baris</option>
-                </select>
               </div>
               <div class="card-body p-0">
                 <div class="table-responsive">

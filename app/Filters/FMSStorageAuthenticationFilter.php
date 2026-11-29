@@ -23,8 +23,7 @@ final class FMSStorageAuthenticationFilter implements FilterInterface
             ]);
         }
 
-        $next = rawurlencode($request->getUri()->getPath());
-        return redirect()->to(site_url('fms-storage/login') . '?next=' . $next);
+        return redirect()->to(site_url('fms-storage/login'));
     }
 
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)

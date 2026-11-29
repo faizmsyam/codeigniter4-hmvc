@@ -26,27 +26,35 @@ $baseUrl     = site_url('api/v1/user-groups');
           </div>
         </div>
 
-        <div class="card-header d-flex flex-column flex-sm-row justify-content-end gap-2">
-          <div class="w-100 w-sm-auto">
-            <input type="search" class="form-control" id="groupSearch" placeholder="Cari nama user group...">
-          </div>
-          <div class="w-100 w-sm-auto">
-            <select class="form-select" id="groupStatusFilter">
-              <option value="">Semua status</option>
-              <option value="active">Aktif</option>
-              <option value="inactive">Nonaktif</option>
-              <option value="deleted">Terhapus</option>
-            </select>
-          </div>
-          <div class="w-100 w-sm-auto">
-            <div class="input-group">
-              <span class="input-group-text">Baris</span>
-              <select id="groupsPerPage" class="form-select">
-                <option value="10" selected>10</option>
-                <option value="25">25</option>
-                <option value="50">50</option>
-                <option value="100">100</option>
-              </select>
+        <div class="card-header fms-filter-bar">
+          <div class="row g-2 align-items-center">
+            <div class="col-12 col-md-6 col-xl-5">
+              <div class="input-group">
+                <span class="input-group-text"><i class="ph-duotone ph-magnifying-glass"></i></span>
+                <input type="search" class="form-control" id="groupSearch" placeholder="Cari nama user group..." aria-label="Cari user group">
+              </div>
+            </div>
+            <div class="col-12 col-md-6 col-xl-3">
+              <div class="input-group">
+                <span class="input-group-text"><i class="ph-duotone ph-funnel"></i></span>
+                <select class="form-select" id="groupStatusFilter" aria-label="Filter status">
+                  <option value="">Semua status</option>
+                  <option value="active">Aktif</option>
+                  <option value="inactive">Nonaktif</option>
+                  <option value="deleted">Terhapus</option>
+                </select>
+              </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2 ms-xl-auto">
+              <div class="input-group fms-filter-per-page">
+                <span class="input-group-text" title="Baris per halaman"><i class="ph-duotone ph-list-numbers"></i></span>
+                <select id="groupsPerPage" class="form-select" aria-label="Baris per halaman">
+                  <option value="10" selected>10</option>
+                  <option value="25">25</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                </select>
+              </div>
             </div>
           </div>
         </div>
@@ -94,7 +102,7 @@ $baseUrl     = site_url('api/v1/user-groups');
           <input type="hidden" id="groupHash">
           <div class="mb-3">
             <label for="groupName" class="form-label">Nama User Group <span class="text-danger">*</span></label>
-            <input type="text" class="form-control" id="groupName" maxlength="100" autocomplete="off" required>
+            <input type="text" class="form-control" id="groupName" maxlength="100" autocomplete="off" placeholder="Contoh: Administrator" required>
             <div class="invalid-feedback" id="groupNameError">Nama user group wajib diisi.</div>
           </div>
         </form>
@@ -301,7 +309,7 @@ $baseUrl     = site_url('api/v1/user-groups');
       document.getElementById('groupModalTitle').textContent = 'Tambah User Group';
       document.getElementById('groupHash').value = '';
       document.getElementById('groupName').value = '';
-      document.getElementById('groupName').classList.remove('is-invalid');
+      FMS.form.clearErrors('#groupForm');
       groupModal.show();
     }
 
@@ -312,7 +320,7 @@ $baseUrl     = site_url('api/v1/user-groups');
         document.getElementById('groupModalTitle').textContent = 'Ubah User Group';
         document.getElementById('groupHash').value = group.hash || hash;
         document.getElementById('groupName').value = group.name || '';
-        document.getElementById('groupName').classList.remove('is-invalid');
+        FMS.form.clearErrors('#groupForm');
         groupModal.show();
       }).catch(function(error) {
         FMS.toast(error.message, false);
@@ -324,13 +332,7 @@ $baseUrl     = site_url('api/v1/user-groups');
       const nameInput = document.getElementById('groupName');
       const name = nameInput.value.trim();
 
-      if (!name) {
-        nameInput.classList.add('is-invalid');
-        nameInput.focus();
-        return;
-      }
-
-      nameInput.classList.remove('is-invalid');
+      if (!FMS.form.validate('#groupForm')) return;
 
       FMS.confirm({
         title: hash ? 'Perbarui User Group' : 'Simpan User Group',

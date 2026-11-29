@@ -535,7 +535,7 @@
         + '<div class="modal-header"><h6 class="modal-title fms-storage-title">' + esc(title) + '</h6>'
         + '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>'
         + '<div class="modal-body"><label class="form-label" for="fmsStorageRenameInput">Nama baru</label>'
-        + '<input type="text" class="form-control" id="fmsStorageRenameInput" value="' + esc(currentName) + '" autocomplete="off" required>'
+        + '<input type="text" class="form-control" id="fmsStorageRenameInput" value="' + esc(currentName) + '" autocomplete="off" placeholder="Masukkan nama baru" required>'
         + '<div class="invalid-feedback">Nama wajib diisi.</div></div>'
         + '<div class="modal-footer"><button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>'
         + '<button type="submit" class="btn btn-primary btn-sm">Simpan</button></div>'
@@ -1052,10 +1052,7 @@
     });
 
     document.getElementById('fmsStorageUserSave').addEventListener('click', function () {
-      if (!userForm.checkValidity()) {
-        userForm.reportValidity();
-        return;
-      }
+      if (!FMS.form.validate(userForm)) return;
       const data = {
         full_name: document.getElementById('fmsStorageUserFullName').value,
         email: document.getElementById('fmsStorageUserEmail').value,
@@ -1093,10 +1090,7 @@
     });
 
     document.getElementById('fmsStorageRoleSave').addEventListener('click', function () {
-      if (!roleForm.checkValidity()) {
-        roleForm.reportValidity();
-        return;
-      }
+      if (!FMS.form.validate(roleForm)) return;
       const data = {
         name: document.getElementById('fmsStorageRoleName').value,
         permissions: Array.prototype.map.call(
