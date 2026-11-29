@@ -561,6 +561,11 @@ class FMSUsersApiController extends FMSApiController
 
         $requestPayload = $this->requestPayload();
         $status         = (string) ($requestPayload['status'] ?? '');
+        /* Status banned = blokir akun, butuh permission users.block tersendiri. */
+        if ($status === FMSUserService::STATUS_BANNED
+            && ! $this->userAuthorizationService->allows($authenticatedSubject, 'users.block')) {
+            return $this->respondError(403, 'Akses ditolak.', null, 403);
+        }
         $blockReason    = isset($requestPayload['blocked_reason'])
             ? (string) $requestPayload['blocked_reason']
             : null;
@@ -603,14 +608,14 @@ class FMSUsersApiController extends FMSApiController
         if (! is_array($authenticatedSubject)) {
             return $this->respondError(401, 'Token akses tidak valid.', null, 401);
         }
-        if (! $this->userAuthorizationService->allows($authenticatedSubject, 'users.change_status')) {
+        if (! $this->userAuthorizationService->allows($authenticatedSubject, 'users.block')) {
             \App\Libraries\FMSAuditLogger::record(
                 event: 'access.denied',
                 module: 'users',
                 actorId: $this->actorIdentifierFromSubject($authenticatedSubject),
                 entityType: 'user',
                 entityId: $userUuid,
-                description: 'Akses ditolak (403) saat memblokir pengguna ' . $userUuid . ' tanpa permission users.change_status.',
+                description: 'Akses ditolak (403) saat memblokir pengguna ' . $userUuid . ' tanpa permission users.block.',
                 httpMethod: 'POST',
                 statusCode: 403,
             );
@@ -671,14 +676,14 @@ class FMSUsersApiController extends FMSApiController
         if (! is_array($authenticatedSubject)) {
             return $this->respondError(401, 'Token akses tidak valid.', null, 401);
         }
-        if (! $this->userAuthorizationService->allows($authenticatedSubject, 'users.change_status')) {
+        if (! $this->userAuthorizationService->allows($authenticatedSubject, 'users.unblock')) {
             \App\Libraries\FMSAuditLogger::record(
                 event: 'access.denied',
                 module: 'users',
                 actorId: $this->actorIdentifierFromSubject($authenticatedSubject),
                 entityType: 'user',
                 entityId: $userUuid,
-                description: 'Akses ditolak (403) saat memulihkan blokir pengguna ' . $userUuid . ' tanpa permission users.change_status.',
+                description: 'Akses ditolak (403) saat memulihkan blokir pengguna ' . $userUuid . ' tanpa permission users.unblock.',
                 httpMethod: 'POST',
                 statusCode: 403,
             );

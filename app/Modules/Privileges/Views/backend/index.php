@@ -65,16 +65,20 @@
       reset_password: 'Atur ulang kata sandi',
       verify_email: 'Verifikasi email',
       unverify_email: 'Batalkan verifikasi email',
+      require_totp: 'Wajibkan 2FA',
+      reset_totp: 'Nonaktifkan 2FA',
       unlock: 'Buka akun terkunci',
       reorder: 'Ubah urutan',
       change_status: 'Ubah status',
+      block: 'Blokir akun',
+      unblock: 'Pulihkan blokir akun',
       read_sessions: 'Lihat sesi masuk',
       revoke_sessions: 'Keluarkan dari perangkat',
       read_groups: 'Lihat kelompok',
       assign_groups: 'Atur kelompok',
       manage: 'Kelola semua',
-      change_password: 'Ubah Password',
-      update_avatar: 'Ubah Avatar',
+      change_password: 'Ubah kata sandi',
+      update_avatar: 'Ubah avatar',
     };
     var groups = [];
     var permissions = [];
@@ -156,14 +160,21 @@
         });
     }
 
+    function sentenceCase(text) {
+      var words = String(text || '').trim().split(/\s+/).filter(Boolean);
+      if (!words.length) return '';
+      return words[0].charAt(0).toUpperCase() + words[0].slice(1)
+        + (words.length > 1 ? ' ' + words.slice(1).join(' ') : '');
+    }
+
     function actionLabel(permission) {
       var action = String(permission.action_name || '').toLowerCase();
       if (ACTION_LABELS[action]) return ACTION_LABELS[action];
 
-      return String(permission.action_name || permission.permission_key || '')
+      return sentenceCase(String(permission.action_name || permission.permission_key || '')
         .replace(/[_-]+/g, ' ')
         .replace(/\s+/g, ' ')
-        .trim();
+        .trim());
     }
 
     function checkboxMarkup(hash, className, label, attributes) {
@@ -213,7 +224,7 @@
           '<div class="d-flex flex-wrap gap-3">' + actionPermissions.map(function(permission) {
             var id = 'permission-' + permission.hash + '-' + menu.hash;
             return '<div class="form-check">' +
-              checkboxMarkup(permission.hash, 'js-action-permission', permission.permission_key, ' id="' + id + '" data-menu="' + FMS.escape(menu.hash) + '"') +
+              checkboxMarkup(permission.hash, 'js-action-permission', actionLabel(permission), ' id="' + id + '" data-menu="' + FMS.escape(menu.hash) + '"') +
               '<label class="form-check-label" for="' + id + '">' + FMS.escape(actionLabel(permission)) + '</label>' +
               '</div>';
           }).join('') + '</div>' :

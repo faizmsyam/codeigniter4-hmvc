@@ -270,6 +270,8 @@ document.addEventListener('DOMContentLoaded', function() {
   const CAN_RESTORE       = <?php echo $can('users.restore')       ? 'true' : 'false'; ?>;
   const CAN_RESET_PWD     = <?php echo $can('users.reset_password') ? 'true' : 'false'; ?>;
   const CAN_CHANGE_STATUS = <?php echo $can('users.change_status') ? 'true' : 'false'; ?>;
+  const CAN_BLOCK         = <?php echo $can('users.block')         ? 'true' : 'false'; ?>;
+  const CAN_UNBLOCK       = <?php echo $can('users.unblock')       ? 'true' : 'false'; ?>;
   const CAN_ASSIGN_GROUPS = <?php echo $can('users.assign_groups') ? 'true' : 'false'; ?>;
   const CAN_UNLOCK        = <?php echo $can('users.unlock')        ? 'true' : 'false'; ?>;
   const CAN_VERIFY_EMAIL  = <?php echo $can('users.verify_email')  ? 'true' : 'false'; ?>;
@@ -410,11 +412,12 @@ document.addEventListener('DOMContentLoaded', function() {
       actions.push(`<button type="button" class="btn btn-outline-info btn-glare btn-sm ms-1 js-user-restore" data-uuid="${esc(u.uuid)}" data-username="${esc(u.username)}" title="Pulihkan"><i class="ri-restart-line"></i> Pulihkan</button>`);
     }
 
-    /* Blokir akun: status banned + keterangan wajib. Dapat dipulihkan kembali. */
-    if (CAN_CHANGE_STATUS && u.status !== `deleted`) {
-      actions.push(u.status === `banned`
-        ? `<button type="button" class="btn btn-outline-success btn-glare btn-sm ms-1 js-user-unblock" data-uuid="${esc(u.uuid)}" data-username="${esc(u.username)}" title="Pulihkan Blokir"><i class="ri-lock-unlock-line"></i> Pulihkan</button>`
-        : `<button type="button" class="btn btn-outline-danger btn-glare btn-sm ms-1 js-user-block" data-uuid="${esc(u.uuid)}" data-username="${esc(u.username)}" title="Blokir Akun"><i class="ri-forbid-2-line"></i></button>`);
+    /* Blokir akun: status banned + keterangan wajib. Dapat dipulihkan kembali.
+       Blokir dan pulihkan punya permission sendiri, terpisah dari ubah status. */
+    if (CAN_UNBLOCK && u.status === `banned`) {
+      actions.push(`<button type="button" class="btn btn-outline-success btn-glare btn-sm ms-1 js-user-unblock" data-uuid="${esc(u.uuid)}" data-username="${esc(u.username)}" title="Pulihkan Blokir"><i class="ri-lock-unlock-line"></i> Pulihkan</button>`);
+    } else if (CAN_BLOCK && u.status !== `deleted` && u.status !== `banned`) {
+      actions.push(`<button type="button" class="btn btn-outline-danger btn-glare btn-sm ms-1 js-user-block" data-uuid="${esc(u.uuid)}" data-username="${esc(u.username)}" title="Blokir Akun"><i class="ri-forbid-2-line"></i></button>`);
     }
 
     if (CAN_ASSIGN_GROUPS && u.status !== `deleted`) {

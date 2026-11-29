@@ -56,6 +56,8 @@ final class FMSPrivilegesDefaultGroupSeeder extends Seeder
         'users.create',
         'users.update',
         'users.change_status',
+        'users.block',
+        'users.unblock',
         'users.reset_password',
         'users.require_totp',
         'users.reset_totp',
