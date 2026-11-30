@@ -323,6 +323,25 @@ html[data-theme-mode="dark"] .fms-storage-shell .bg-body-secondary {
 .fms-storage-shell .fms-storage-main {
   min-width: 0;
 }
+/* Scrollbar tabel overflow tetap tampil; scrollbar global styles.css hanya 0.1rem. */
+.fms-storage-shell .table-responsive::-webkit-scrollbar {
+  height: 0.5rem;
+  width: 0.5rem;
+  background: rgb(var(--light-rgb));
+}
+.fms-storage-shell .table-responsive::-webkit-scrollbar-thumb {
+  background: rgba(var(--primary-rgb), 0.45);
+  border-radius: 10px;
+}
+.fms-storage-shell .table-responsive::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--primary-rgb), 0.7);
+}
+@supports not selector(::-webkit-scrollbar) {
+  .fms-storage-shell .table-responsive {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(var(--primary-rgb), 0.45) rgba(var(--light-rgb), 0.6);
+  }
+}
 
 /* Breadcrumb folder di dalam Object Browser */
 .fms-storage-shell #fmsStorageBreadcrumb {

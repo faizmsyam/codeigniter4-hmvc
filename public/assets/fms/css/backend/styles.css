@@ -173,3 +173,31 @@
     max-width: 100%;
   }
 }
+/* Scrollbar horizontal tabel overflow. styles.css men-set scrollbar global
+   0.1rem dan thumb hanya muncul saat hover, sehingga bar geser tabel nyaris
+   tidak terlihat. Tabel lebar wajib punya bar yang tampil dan bisa diseret.
+   ::-webkit-scrollbar memaksa bar klasik (selalu tampil, termasuk macOS
+   overlay). scrollbar-color/width hanya untuk browser tanpa pseudo tersebut:
+   Chrome 121+ mengabaikan ::-webkit-scrollbar bila properti standar diset. */
+.table-responsive {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+@supports not selector(::-webkit-scrollbar) {
+  .table-responsive {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(var(--primary-rgb), 0.45) rgba(var(--light-rgb), 0.6);
+  }
+}
+.table-responsive::-webkit-scrollbar {
+  height: 0.5rem;
+  width: 0.5rem;
+  background: rgb(var(--light-rgb));
+}
+.table-responsive::-webkit-scrollbar-thumb {
+  background: rgba(var(--primary-rgb), 0.45);
+  border-radius: 10px;
+}
+.table-responsive::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--primary-rgb), 0.7);
+}

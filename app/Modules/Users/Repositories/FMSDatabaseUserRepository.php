@@ -51,6 +51,48 @@ final class FMSDatabaseUserRepository implements FMSUserRepositoryInterface
             }
         }
 
+        $emailVerifiedFilter = (string) ($filters['email_verified'] ?? '');
+        if ($emailVerifiedFilter === '1') {
+            $model->where('email_verified_at IS NOT NULL', null, false);
+        } elseif ($emailVerifiedFilter === '0') {
+            $model->where('email_verified_at', null);
+        }
+
+        switch ((string) ($filters['totp'] ?? '')) {
+            case 'enabled':
+                $model->where('totp_enabled_at IS NOT NULL', null, false);
+                break;
+            case 'not_enabled':
+                $model->where('totp_enabled_at', null);
+                break;
+            case 'required':
+                $model->where('totp_required', 1);
+                break;
+            case 'not_required':
+                $model->where('totp_required', 0);
+                break;
+            case 'global':
+                $model->where('totp_required', null);
+                break;
+        }
+
+        $groupIdentifier = (int) ($filters['group_id'] ?? 0);
+        if ($groupIdentifier > 0) {
+            $model->whereIn('id', static fn ($subquery) => $subquery
+                ->select('user_id')
+                ->from('t_user_groups')
+                ->where('group_id', $groupIdentifier));
+        }
+
+        $createdFrom = trim((string) ($filters['created_from'] ?? ''));
+        if ($createdFrom !== '') {
+            $model->where('created_at >=', $createdFrom . ' 00:00:00');
+        }
+        $createdTo = trim((string) ($filters['created_to'] ?? ''));
+        if ($createdTo !== '') {
+            $model->where('created_at <=', $createdTo . ' 23:59:59');
+        }
+
         $totalUsers = $model->countAllResults(false);
         $users = $model
             ->select($this->safeSelectColumns())

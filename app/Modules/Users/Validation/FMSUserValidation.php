@@ -246,8 +246,24 @@ final class FMSUserValidation
     }
 
     /**
+     * Status filter khusus untuk menampilkan akun soft-deleted.
+     */
+    public const FILTER_STATUS_DELETED = 'deleted';
+
+    /**
+     * @return array<int, string>
+     */
+    public static function allowedTotpFilters(): array
+    {
+        return ['enabled', 'not_enabled', 'required', 'not_required', 'global'];
+    }
+
+    /**
+     * Normalisasi + whitelist filter daftar user. Nilai kosong berarti filter
+     * tidak dipakai; nilai di luar whitelist ditolak.
+     *
      * @param array<string, mixed> $paginationInput
-     * @return array{page: int, perPage: int, search: string, status: string}
+     * @return array{page: int, perPage: int, search: string, status: string, registration_source: string, email_verified: string, totp: string, group_id: int, created_from: string, created_to: string}
      */
     public static function normalizeListInput(array $paginationInput): array
     {
@@ -258,15 +274,63 @@ final class FMSUserValidation
 
         $normalizedSearch = mb_substr(trim((string) ($paginationInput['search'] ?? '')), 0, 100, 'UTF-8');
         $normalizedStatus = trim((string) ($paginationInput['status'] ?? ''));
-        if ($normalizedStatus !== '' && ! in_array($normalizedStatus, self::allowedStatuses(), true)) {
+        $allowedStatusFilters = [...self::allowedStatuses(), self::FILTER_STATUS_DELETED];
+        if ($normalizedStatus !== '' && ! in_array($normalizedStatus, $allowedStatusFilters, true)) {
             throw new InvalidArgumentException('Filter status tidak valid.');
         }
 
+        $normalizedSource = trim((string) ($paginationInput['registration_source'] ?? ''));
+        if ($normalizedSource !== '' && ! in_array($normalizedSource, self::allowedRegistrationSources(), true)) {
+            throw new InvalidArgumentException('Filter sumber registrasi tidak valid.');
+        }
+
+        $normalizedEmailVerified = trim((string) ($paginationInput['email_verified'] ?? ''));
+        if ($normalizedEmailVerified !== '' && ! in_array($normalizedEmailVerified, ['0', '1'], true)) {
+            throw new InvalidArgumentException('Filter verifikasi email tidak valid.');
+        }
+
+        $normalizedTotp = trim((string) ($paginationInput['totp'] ?? ''));
+        if ($normalizedTotp !== '' && ! in_array($normalizedTotp, self::allowedTotpFilters(), true)) {
+            throw new InvalidArgumentException('Filter 2FA tidak valid.');
+        }
+
+        $groupInput = trim((string) ($paginationInput['group_id'] ?? ''));
+        if ($groupInput !== '' && (! ctype_digit($groupInput) || (int) $groupInput <= 0)) {
+            throw new InvalidArgumentException('Filter kelompok tidak valid.');
+        }
+
+        $createdFrom = self::normalizeFilterDate($paginationInput['created_from'] ?? '', 'Tanggal awal tidak valid.');
+        $createdTo   = self::normalizeFilterDate($paginationInput['created_to'] ?? '', 'Tanggal akhir tidak valid.');
+        if ($createdFrom !== '' && $createdTo !== '' && $createdFrom > $createdTo) {
+            throw new InvalidArgumentException('Tanggal awal harus sebelum tanggal akhir.');
+        }
+
         return [
-            'page'    => $normalizedPage,
-            'perPage' => $normalizedPerPage,
-            'search'  => $normalizedSearch,
-            'status'  => $normalizedStatus,
+            'page'                => $normalizedPage,
+            'perPage'             => $normalizedPerPage,
+            'search'              => $normalizedSearch,
+            'status'              => $normalizedStatus,
+            'registration_source' => $normalizedSource,
+            'email_verified'      => $normalizedEmailVerified,
+            'totp'                => $normalizedTotp,
+            'group_id'            => $groupInput === '' ? 0 : (int) $groupInput,
+            'created_from'        => $createdFrom,
+            'created_to'          => $createdTo,
         ];
+    }
+
+    private static function normalizeFilterDate(mixed $dateInput, string $errorMessage): string
+    {
+        $dateValue = trim((string) $dateInput);
+        if ($dateValue === '') {
+            return '';
+        }
+
+        $parsedDate = \DateTimeImmutable::createFromFormat('!Y-m-d', $dateValue);
+        if ($parsedDate === false || $parsedDate->format('Y-m-d') !== $dateValue) {
+            throw new InvalidArgumentException($errorMessage);
+        }
+
+        return $dateValue;
     }
 }

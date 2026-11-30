@@ -42,14 +42,43 @@ class FMSUsersApiController extends FMSApiController
             return $this->respondError(403, 'Akses ditolak.', null, 403);
         }
 
-        $requestedStatus = trim((string) $this->request->getGet('status'));
+        try {
+            $normalizedFilters = FMSUserValidation::normalizeListInput([
+                'page'                => $this->request->getGet('page'),
+                'per_page'            => $this->request->getGet('per_page') ?? $this->request->getGet('perPage'),
+                'search'              => $this->request->getGet('search'),
+                'status'              => $this->request->getGet('status'),
+                'registration_source' => $this->request->getGet('registration_source'),
+                'email_verified'      => $this->request->getGet('email_verified'),
+                'totp'                => $this->request->getGet('totp'),
+                'group_id'            => $this->request->getGet('group_id'),
+                'created_from'        => $this->request->getGet('created_from'),
+                'created_to'          => $this->request->getGet('created_to'),
+            ]);
+        } catch (InvalidArgumentException $invalidArgumentException) {
+            return $this->respondValidationError(['filter' => [$invalidArgumentException->getMessage()]]);
+        }
+
+        /* Filter kelompok membuka keanggotaan grup; samakan dengan izin baca grup user. */
+        if ($normalizedFilters['group_id'] > 0
+            && ! $this->userAuthorizationService->allows($authenticatedSubject, 'users.read_groups')) {
+            return $this->respondError(403, 'Akses ditolak.', null, 403);
+        }
+
+        $isDeletedFilter = $normalizedFilters['status'] === FMSUserValidation::FILTER_STATUS_DELETED;
         $listingFilters = [
-            'page'            => $this->request->getGet('page'),
-            'per_page'        => $this->request->getGet('per_page') ?? $this->request->getGet('perPage'),
-            'search'          => $this->request->getGet('search'),
-            'status'          => $requestedStatus === 'deleted' ? '' : $requestedStatus,
-            'include_deleted' => $requestedStatus === 'deleted',
-            'deleted_only'    => $requestedStatus === 'deleted',
+            'page'                => $normalizedFilters['page'],
+            'per_page'            => $normalizedFilters['perPage'],
+            'search'              => $normalizedFilters['search'],
+            'status'              => $isDeletedFilter ? '' : $normalizedFilters['status'],
+            'registration_source' => $normalizedFilters['registration_source'],
+            'email_verified'      => $normalizedFilters['email_verified'],
+            'totp'                => $normalizedFilters['totp'],
+            'group_id'            => $normalizedFilters['group_id'],
+            'created_from'        => $normalizedFilters['created_from'],
+            'created_to'          => $normalizedFilters['created_to'],
+            'include_deleted'     => $isDeletedFilter,
+            'deleted_only'        => $isDeletedFilter,
             'exclude_programmer_super_admin' => ! $this->userAuthorizationService->isSuperAdministrator($authenticatedSubject),
         ];
 

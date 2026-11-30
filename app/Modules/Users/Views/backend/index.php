@@ -31,23 +31,84 @@ $baseUrl = site_url('api/v1/users');
 
   <div class="card-header fms-filter-bar">
     <div class="row g-2 align-items-center">
-      <div class="col-12 col-md-6 col-xl-5">
+      <div class="col-12 col-md-6 col-xl-4">
         <div class="input-group">
           <span class="input-group-text"><i class="ph-duotone ph-magnifying-glass"></i></span>
-          <input type="search" class="form-control" id="userSearch" placeholder="Cari username, email, nama..." aria-label="Cari user">
+          <input type="search" class="form-control" id="userSearch" maxlength="100" placeholder="Cari username, email, nama..." aria-label="Cari user">
         </div>
       </div>
-      <div class="col-12 col-md-6 col-xl-3">
+      <div class="col-12 col-md-6 col-xl-2">
         <div class="input-group">
-          <span class="input-group-text"><i class="ph-duotone ph-funnel"></i></span>
+          <span class="input-group-text" title="Status akun"><i class="ph-duotone ph-funnel"></i></span>
           <select class="form-select" id="userStatusFilter" aria-label="Filter status">
             <option value="">Semua status</option>
             <option value="active">Aktif</option>
             <option value="inactive">Nonaktif</option>
+            <option value="pending">Menunggu</option>
+            <option value="suspended">Ditangguhkan</option>
+            <option value="locked">Terkunci</option>
             <option value="banned">Diblokir</option>
             <option value="deleted">Dihapus</option>
           </select>
         </div>
+      </div>
+      <div class="col-12 col-md-6 col-xl-2">
+        <div class="input-group">
+          <span class="input-group-text" title="Verifikasi email"><i class="ph-duotone ph-envelope-simple"></i></span>
+          <select class="form-select" id="userEmailVerifiedFilter" aria-label="Filter verifikasi email">
+            <option value="">Semua verifikasi</option>
+            <option value="1">Terverifikasi</option>
+            <option value="0">Belum verifikasi</option>
+          </select>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-xl-2">
+        <div class="input-group">
+          <span class="input-group-text" title="Status 2FA"><i class="ph-duotone ph-shield-check"></i></span>
+          <select class="form-select" id="userTotpFilter" aria-label="Filter 2FA">
+            <option value="">Semua 2FA</option>
+            <option value="enabled">2FA aktif</option>
+            <option value="not_enabled">2FA belum aktif</option>
+            <option value="required">Wajib 2FA</option>
+            <option value="not_required">Tidak wajib 2FA</option>
+            <option value="global">Ikut global</option>
+          </select>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-xl-2">
+        <div class="input-group">
+          <span class="input-group-text" title="Sumber registrasi"><i class="ph-duotone ph-sign-in"></i></span>
+          <select class="form-select" id="userSourceFilter" aria-label="Filter sumber registrasi">
+            <option value="">Semua sumber</option>
+            <option value="admin">Admin</option>
+            <option value="public">Publik</option>
+            <option value="import">Import</option>
+          </select>
+        </div>
+      </div>
+      <?php if (! empty($groupFilterOptions)): ?>
+      <div class="col-12 col-md-6 col-xl-3">
+        <div class="input-group">
+          <span class="input-group-text" title="Kelompok pengguna"><i class="ph-duotone ph-users-three"></i></span>
+          <select class="form-select" id="userGroupFilter" aria-label="Filter kelompok">
+            <option value="">Semua kelompok</option>
+            <?php foreach ($groupFilterOptions as $groupOption): ?>
+            <option value="<?php echo (int) $groupOption['id']; ?>"><?php echo esc($groupOption['name']); ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+      </div>
+      <?php endif; ?>
+      <div class="col-12 col-md-6 col-xl-3">
+        <div class="input-group">
+          <span class="input-group-text" title="Tanggal dibuat"><i class="ph-duotone ph-calendar-blank"></i></span>
+          <input type="text" class="form-control" id="userCreatedRange" placeholder="Rentang tanggal dibuat" aria-label="Rentang tanggal dibuat" readonly>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-auto">
+        <button type="button" class="btn btn-light w-100" id="btnResetUserFilters" title="Reset semua filter">
+          <i class="ph-duotone ph-arrow-counter-clockwise me-1"></i>Reset
+        </button>
       </div>
       <div class="col-6 col-md-4 col-xl-2 ms-xl-auto">
         <div class="input-group fms-filter-per-page">
@@ -81,7 +142,7 @@ $baseUrl = site_url('api/v1/users');
           </tr>
         </thead>
         <tbody id="userTableBody">
-          <tr><td colspan="7" class="text-center text-muted py-4"><span class="spinner-border spinner-border-sm me-2"></span>Memuat data...</td></tr>
+          <tr><td colspan="8" class="text-center text-muted py-4"><span class="spinner-border spinner-border-sm me-2"></span>Memuat data...</td></tr>
         </tbody>
       </table>
     </div>
@@ -292,12 +353,18 @@ document.addEventListener('DOMContentLoaded', function() {
   let currentSearch = ``;
   let currentStatus = ``;
   let searchTimer = null;
+  let createdRange = [];
 
   const tableBody = document.getElementById(`userTableBody`);
   const tableError = document.getElementById(`userTableError`);
   const summaryRow = document.getElementById(`usersSummaryRow`);
   const searchInput = document.getElementById(`userSearch`);
   const statusFilter = document.getElementById(`userStatusFilter`);
+  const emailVerifiedFilter = document.getElementById(`userEmailVerifiedFilter`);
+  const totpFilter = document.getElementById(`userTotpFilter`);
+  const sourceFilter = document.getElementById(`userSourceFilter`);
+  const groupFilter = document.getElementById(`userGroupFilter`);
+  const createdRangeInput = document.getElementById(`userCreatedRange`);
   const perPageSelect = document.getElementById(`usersPerPage`);
   const paginEl = document.getElementById(`userPagination`);
 
@@ -324,6 +391,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const map = {
       active:   [`success`,   `Aktif`],
       inactive: [`secondary`, `Nonaktif`],
+      pending:  [`info`,      `Menunggu`],
+      suspended:[`warning`,   `Ditangguhkan`],
+      locked:   [`warning`,   `Terkunci`],
       banned:   [`danger`,    `Diblokir`],
       deleted:  [`dark`,      `Dihapus`],
     };
@@ -494,7 +564,22 @@ document.addEventListener('DOMContentLoaded', function() {
     tableBody.innerHTML = ``;
     tableError.classList.add(`d-none`);
 
-    const url = `${BASE_URL}?page=${currentPage}&per_page=${currentPerPage}&search=${encodeURIComponent(currentSearch)}&status=${encodeURIComponent(currentStatus)}`;
+    const params = new URLSearchParams({
+      page: String(currentPage),
+      per_page: String(currentPerPage),
+      search: currentSearch,
+      status: currentStatus,
+      email_verified: emailVerifiedFilter.value,
+      totp: totpFilter.value,
+      registration_source: sourceFilter.value,
+      group_id: groupFilter ? groupFilter.value : ``,
+      created_from: createdRange[0] || ``,
+      created_to: createdRange[1] || ``,
+    });
+    Array.from(params.keys()).forEach(function(key) {
+      if (params.get(key) === ``) params.delete(key);
+    });
+    const url = `${BASE_URL}?${params.toString()}`;
 
     FMS.get(url).then(function(res) {
       const rows = res.items || res.data || [];
@@ -507,7 +592,7 @@ document.addEventListener('DOMContentLoaded', function() {
       renderSummary(summary);
 
       if (rows.length === 0) {
-        tableBody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4"><i class="ri-user-unfollow-line me-2"></i>Tidak ada pengguna ditemukan.</td></tr>`;
+        tableBody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-4"><i class="ri-user-unfollow-line me-2"></i>Tidak ada pengguna ditemukan.</td></tr>`;
       } else {
         tableBody.innerHTML = rows.map(rowMarkup).join(``);
       }
@@ -574,6 +659,44 @@ document.addEventListener('DOMContentLoaded', function() {
 
   statusFilter.addEventListener(`change`, function() {
     currentStatus = statusFilter.value;
+    loadUsers(1);
+  });
+
+  [emailVerifiedFilter, totpFilter, sourceFilter, groupFilter].forEach(function(filterEl) {
+    if (filterEl) filterEl.addEventListener(`change`, function() { loadUsers(1); });
+  });
+
+  function toLocalYMD(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, `0`)}-${String(d.getDate()).padStart(2, `0`)}`;
+  }
+
+  const createdPicker = typeof flatpickr === `function`
+    ? flatpickr(createdRangeInput, {
+        mode: `range`,
+        dateFormat: `Y-m-d`,
+        onChange: function(selectedDates) {
+          if (selectedDates.length === 2) {
+            createdRange = [toLocalYMD(selectedDates[0]), toLocalYMD(selectedDates[1])];
+            createdRangeInput.value = `${formatDate(selectedDates[0])} - ${formatDate(selectedDates[1])}`;
+            loadUsers(1);
+          }
+        }
+      })
+    : null;
+
+  document.getElementById(`btnResetUserFilters`).addEventListener(`click`, function() {
+    clearTimeout(searchTimer);
+    searchInput.value = ``;
+    currentSearch = ``;
+    statusFilter.value = ``;
+    currentStatus = ``;
+    emailVerifiedFilter.value = ``;
+    totpFilter.value = ``;
+    sourceFilter.value = ``;
+    if (groupFilter) groupFilter.value = ``;
+    createdRange = [];
+    if (createdPicker) createdPicker.clear(false);
+    createdRangeInput.value = ``;
     loadUsers(1);
   });
 
