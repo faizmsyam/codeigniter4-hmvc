@@ -74,7 +74,7 @@ $baseUrl     = site_url('api/v1/user-groups');
               </thead>
               <tbody id="groupTableBody">
                 <tr>
-                  <td colspan="6" class="text-center py-5 text-muted">Memuat data...</td>
+                  <td colspan="6" class="text-center py-5 text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Memuat data...</td></td>
                 </tr>
               </tbody>
             </table>
