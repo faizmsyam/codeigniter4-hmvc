@@ -132,6 +132,7 @@ final class FMSLicenseIntegrityTest extends CIUnitTestCase
     public function testProductionGuardFailsClosedWhenManifestsAreMissing(): void
     {
         $configuration = new FMSLicense();
+        $configuration->enforceInProduction = true;
         $configuration->licenseManifestPath = $this->temporaryDirectory . '/missing-license.json';
         $configuration->licenseSignaturePath = $this->temporaryDirectory . '/missing-license.sig';
         $configuration->licensePublicKeyPath = $this->publicKeyPath;

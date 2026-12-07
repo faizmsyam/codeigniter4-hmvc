@@ -377,6 +377,7 @@ Buka `.env` dan sesuaikan pengaturan dasar berikut:
 ```ini
 CI_ENVIRONMENT = development
 app.baseURL = 'http://localhost:8080/'
+fmslicense.enforceInProduction = false
 
 database.default.hostname = localhost
 database.default.database = db_starter_ci4
@@ -484,6 +485,43 @@ php spark serve
 > [!TIP]
 > **Login awal dari seeder:** Superadmin `faizmsyam` / `1234567890`, Admin demo `admin` / `App12345`. Ganti password setelah login pertama via menu Users.
 
+### 8. Production: sign lisensi dan integritas rilis
+
+Saat `CI_ENVIRONMENT = production` dan `fmslicense.enforceInProduction = true`, aplikasi hanya mau start jika license manifest dan release integrity manifest valid. Jalankan di server production setelah kode final terpasang:
+
+```bash
+php spark fms:license:sign
+php spark fms:integrity:verify --environment production
+```
+
+Lalu aktifkan enforcement di `.env`:
+
+```ini
+CI_ENVIRONMENT = production
+fmslicense.enforceInProduction = true
+```
+
+| File hasil | Isi |
+| --- | --- |
+| `licenses/fms-license.json` + `.sig` | License manifest bertanda tangan Ed25519 |
+| `licenses/keys/*-public.key` | Public key verifikasi lisensi dan rilis |
+| `release/fms-integrity-manifest.json` + `.sig` | Hash SHA-256 file di `FMSLicense::$monitoredPaths` |
+| `writable/keys/signing/*-private.key` | Private key signing (mode 0600) |
+
+Opsi command:
+
+| Opsi | Fungsi |
+| --- | --- |
+| `--valid-until=<perpetual\|YYYY-MM-DDTHH:MM:SSZ>` | Masa berlaku lisensi. Default nilai manifest lama atau `perpetual` |
+| `--key-dir=<path>` | Lokasi private key. Default `writable/keys/signing` |
+| `--force` | Buat ulang pasangan signing key |
+
+> [!IMPORTANT]
+> Jalankan ulang `php spark fms:license:sign` setiap kali file di `app/Config`, `app/Core`, `app/Filters`, `app/Libraries`, `app/Services`, `app/Models`, `app/Commands`, atau `app/Helpers` berubah. Tanpa sign ulang, production gagal start dengan alasan `INTEGRITY_HASH_MISMATCH`.
+
+> [!NOTE]
+> Folder `licenses/` dan `release/` dibuat otomatis oleh command dan sudah di-ignore di `.gitignore`. Jangan commit private key di `writable/keys/signing/`.
+
 ---
 
 ## Variabel Environment dan Konfigurasi
@@ -513,6 +551,12 @@ Bagi yang baru melakukan clone, berikut penjelasan mengenai blok-blok konfiguras
 ### 3. `FMS_HASHIDS_SALT` dan `FMS_HASHIDS_MIN_LENGTH`
 
 - **Wajib aktif di `.env`.** Digunakan untuk enkripsi auto-increment ID menu dan user groups agar tidak mudah ditebak di URL/API. Minimal 32 karakter.
+
+### 4. `fmslicense.enforceInProduction` (Verifikasi Lisensi Production)
+
+- **Default di `env`/`.env`:** `false`, verifikasi startup production dilewati.
+- **Set `true`** hanya setelah menjalankan `php spark fms:license:sign` (lihat [langkah 8](#8-production-sign-lisensi-dan-integritas-rilis)). Jika baris ini dihapus dari `.env`, default `app/Config/FMSLicense.php` adalah `true` (fail-closed).
+- Tidak berpengaruh saat `CI_ENVIRONMENT` bukan `production`.
 
 ---
 

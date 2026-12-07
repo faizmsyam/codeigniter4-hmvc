@@ -16,6 +16,14 @@
 CI_ENVIRONMENT = development
 
 #--------------------------------------------------------------------
+# FMS LICENSE
+# true: CI_ENVIRONMENT production wajib lolos verifikasi license + integrity manifest.
+# Buat/perbarui manifest: php spark fms:license:sign
+# false: verifikasi startup production dilewati.
+#--------------------------------------------------------------------
+fmslicense.enforceInProduction = false
+
+#--------------------------------------------------------------------
 # APP
 #--------------------------------------------------------------------
 
